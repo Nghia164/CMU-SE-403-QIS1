@@ -1,0 +1,36 @@
+// Grafana Alloy: đọc log của mọi container Docker (stdout/stderr) rồi đẩy sang Loki (G10).
+// Mỗi dòng gắn nhãn service (tên dịch vụ trong compose) và container. Backend, Nginx, Gateway ghi JSON một dòng mỗi yêu cầu
+// có request_id; AI Service ghi trace_id = job_id: tìm theo request_id rồi theo job_id để theo một yêu cầu qua các dịch vụ.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  labels     = { job = "docker" }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

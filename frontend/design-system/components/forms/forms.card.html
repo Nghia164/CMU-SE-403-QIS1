@@ -1,0 +1,20 @@
+<!-- @dsCard group="Components" viewport="700x330" name="Forms" subtitle="Input, Select, Checkbox, Radio, Switch" -->
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{padding:20px;background:var(--surface-card)}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.c{display:flex;flex-direction:column;gap:14px}.k{font:500 11px/1.3 var(--font-mono);color:var(--text-subtle);margin-bottom:6px}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const DS = window.MASMDesignSystem_18ce8c;
+const { Input, Select, Checkbox, Radio, Switch, AiBadge } = DS;
+function App(){return <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+<Input label="Tiêu đề" placeholder="VD: Xe đạp Asama 26 inch" hint="Tối đa 70 ký tự" required/>
+<Input label="Giá bán" suffix="₫" defaultValue="1.450.000" inputMode="numeric"/>
+<Input label="Mô tả" ai multiline rows={2} labelExtra={<AiBadge size="sm"/>} defaultValue="Xe dùng đi học, mới thay lốp và xích. Khung chắc, không gỉ."/>
+<div className="c"><Input icon="search" placeholder="Tìm xe đạp, máy ảnh…"/><Input label="Số điện thoại" defaultValue="09123" error="Số điện thoại chưa đúng định dạng"/></div>
+<Select label="Tình trạng" options={['Mới','Như mới','Tốt','Khá','Cũ']} defaultValue="Tốt"/>
+<div className="c" style={{paddingTop:24}}><div className="r" style={{gap:18}}><Checkbox label="Đã tick" defaultChecked/><Checkbox label="Chưa tick"/><Radio name="r" label="Giao hàng" defaultChecked/><Radio name="r" label="Hẹn gặp"/></div><div className="r" style={{gap:18}}><Switch label="Cho phép trả giá" defaultChecked/><Switch label="Ẩn số điện thoại"/></div></div>
+</div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>

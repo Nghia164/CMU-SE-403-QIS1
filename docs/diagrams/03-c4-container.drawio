@@ -1,0 +1,241 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="c4container" name="C4 - Container">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2700" pageHeight="2250" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="&lt;b&gt;System Boundary: Nền tảng chợ đồ cũ có AI hỗ trợ&lt;/b&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1061B0;strokeWidth=2;dashed=1;dashPattern=10 6;verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=14;fontColor=#1061B0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="330" width="1790" height="1470" as="geometry" />
+        </mxCell>
+        <mxCell id="seller" value="&lt;b&gt;Người bán (Seller)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;Tải ảnh, duyệt/sửa gợi ý AI, đăng bán, quản lý tin và đơn, nhắn tin (dùng Web hoặc Mobile)" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="550" y="100" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="buyer" value="&lt;b&gt;Người mua (Buyer)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;Tìm kiếm, giỏ hàng, thanh toán giả lập, nhắn tin, đánh giá (dùng Web hoặc Mobile)" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="950" y="100" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;b&gt;Admin&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;Quản lý tài khoản, gỡ/khôi phục tin, xử lý báo cáo, hạn mức AI" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="100" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Web App (Landing + mua bán)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Next.js, Vercel]&lt;/i&gt;&lt;br&gt;Giao diện web cho người bán và người mua, tối ưu SEO" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="80.0" y="40.0" width="300" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="mobile" value="&lt;b&gt;Mobile App&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: React Native]&lt;/i&gt;&lt;br&gt;Ứng dụng di động cho người bán và người mua" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="480.0" y="40.0" width="300" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="adminapp" value="&lt;b&gt;Admin App&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Next.js, Vercel]&lt;/i&gt;&lt;br&gt;Giao diện quản trị: tài khoản, quản lý tin (gỡ/khôi phục), báo cáo, hạn mức AI, nhật ký" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="880.0" y="40.0" width="300" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="edge" value="&lt;b&gt;Edge Gateway (WAF + Reverse Proxy)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Cloudflare, Nginx (Docker)]&lt;/i&gt;&lt;br&gt;Cloudflare chặn bot và spam request, Nginx giới hạn tần suất và chuyển tiếp request hợp lệ vào Backend" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="30.0" y="270.0" width="1200" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="backend" value="&lt;b&gt;Backend API&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Go, Gin, Docker]&lt;/i&gt;&lt;br&gt;Xác thực, phân quyền, tin đăng, tìm kiếm, giỏ hàng, thanh toán giả lập, đơn hàng, hồ sơ, đánh giá, nhắn tin, thông báo SSE, hạn mức AI; tạo job AI và trả job_id (không chạy AI nặng)" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="270.0" y="520.0" width="320" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="&lt;b&gt;Object Storage&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Cloudflare R2]&lt;/i&gt;&lt;br&gt;Lưu ảnh và video sản phẩm" style="shape=cylinder3;size=14;boundedLbl=1;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="800.0" y="520.0" width="260" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ai" value="&lt;b&gt;AI Service (Multi-Agent)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Python, Gemini, Docker]&lt;/i&gt;&lt;br&gt;Vision, Price Research, Pricing, Content Agent và Orchestrator; chạy bất đồng bộ, không truy cập CSDL trực tiếp" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="1250.0" y="520.0" width="360" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="redis" value="&lt;b&gt;Cache và Job Queue&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Redis, Docker]&lt;/i&gt;&lt;br&gt;Cache kết quả; hàng đợi job và trạng thái job AI" style="shape=cylinder3;size=14;boundedLbl=1;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="800.0" y="800.0" width="260" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="primary" value="&lt;b&gt;Primary Database&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Supabase Postgres + pgvector]&lt;/i&gt;&lt;br&gt;Dữ liệu người dùng, tin đăng, đơn hàng, lịch sử gợi ý" style="shape=cylinder3;size=14;boundedLbl=1;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="270.0" y="1070.0" width="320" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" value="&lt;b&gt;Database Access Gateway&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: REST, Go, Docker]&lt;/i&gt;&lt;br&gt;Cổng duy nhất cho AI Service truy cập CSDL: xác thực, giới hạn quyền, kiểm tra dữ liệu, chuyển sang Backup khi Primary lỗi" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="boundary">
+          <mxGeometry x="1250.0" y="1070.0" width="360" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="backup" value="&lt;b&gt;Backup Database&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container: Postgres replica (sao lưu)]&lt;/i&gt;&lt;br&gt;Bản sao lưu/đồng bộ của Primary; dùng đọc dự phòng và khôi phục" style="shape=cylinder3;size=14;boundedLbl=1;dashed=1;dashPattern=8 4;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#5FB6DF;strokeColor=#0E7DAD;strokeWidth=2;" vertex="1" parent="boundary">
+          <mxGeometry x="270.0" y="1320.0" width="320" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="gemini" value="&lt;b&gt;Google Gemini API&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External System]&lt;/i&gt;&lt;br&gt;Mô hình AI: nhận diện ảnh, sinh tiêu đề, mô tả, hashtag" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="1">
+          <mxGeometry x="2260" y="800" width="280" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="price" value="&lt;b&gt;Nguồn dữ liệu giá bên ngoài&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External System]&lt;/i&gt;&lt;br&gt;Trang/chợ đồ cũ công khai để lấy giá tương tự" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="1">
+          <mxGeometry x="2260" y="1000" width="280" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="&lt;b&gt;1&lt;/b&gt; Đăng bán, duyệt/sửa&lt;br&gt;gợi ý [HTTPS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1.0000;entryX=0.2000;entryY=0.0000;" edge="1" parent="1" source="seller" target="web">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" value="&lt;b&gt;1'&lt;/b&gt; Trang web, gợi ý giá&lt;br&gt;và nội dung" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8000;exitY=0.0000;entryX=0.9500;entryY=1.0000;" edge="1" parent="1" source="web" target="seller">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" value="&lt;b&gt;2&lt;/b&gt; Tìm, giỏ hàng, thanh toán giả lập&lt;br&gt;[HTTPS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1.0000;entryX=0.2000;entryY=0.0000;" edge="1" parent="1" source="buyer" target="mobile">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" value="&lt;b&gt;2'&lt;/b&gt; Danh sách, chi tiết,&lt;br&gt;trạng thái đơn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8000;exitY=0.0000;entryX=0.9500;entryY=1.0000;" edge="1" parent="1" source="mobile" target="buyer">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" value="&lt;b&gt;3&lt;/b&gt; Quản trị, gỡ/khôi phục tin&lt;br&gt;[HTTPS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1.0000;entryX=0.2000;entryY=0.0000;" edge="1" parent="1" source="admin" target="adminapp">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" value="&lt;b&gt;3'&lt;/b&gt; Giao diện quản trị,&lt;br&gt;số liệu" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8000;exitY=0.0000;entryX=0.9500;entryY=1.0000;" edge="1" parent="1" source="adminapp" target="admin">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" value="&lt;b&gt;4&lt;/b&gt; Gọi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2000;exitY=1.0000;entryX=0.0917;entryY=0.0000;" edge="1" parent="1" source="web" target="edge">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f8" value="&lt;b&gt;4'&lt;/b&gt; Phản hồi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2417;exitY=0.0000;entryX=0.8000;entryY=1.0000;" edge="1" parent="1" source="edge" target="web">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f9" value="&lt;b&gt;5&lt;/b&gt; Gọi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2000;exitY=1.0000;entryX=0.4250;entryY=0.0000;" edge="1" parent="1" source="mobile" target="edge">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" value="&lt;b&gt;5'&lt;/b&gt; Phản hồi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.5750;exitY=0.0000;entryX=0.8000;entryY=1.0000;" edge="1" parent="1" source="edge" target="mobile">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f11" value="&lt;b&gt;6&lt;/b&gt; Gọi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2000;exitY=1.0000;entryX=0.7583;entryY=0.0000;" edge="1" parent="1" source="adminapp" target="edge">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f12" value="&lt;b&gt;6'&lt;/b&gt; Phản hồi API&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.9083;exitY=0.0000;entryX=0.8000;entryY=1.0000;" edge="1" parent="1" source="edge" target="adminapp">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f13" value="&lt;b&gt;7&lt;/b&gt; Chuyển tiếp request&lt;br&gt;đã lọc [HTTP/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2583;exitY=1.0000;entryX=0.2188;entryY=0.0000;" edge="1" parent="1" source="edge" target="backend">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f14" value="&lt;b&gt;7'&lt;/b&gt; Phản hồi API&lt;br&gt;[HTTP/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.7812;exitY=0.0000;entryX=0.4083;entryY=1.0000;" edge="1" parent="1" source="backend" target="edge">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f15" value="&lt;b&gt;8&lt;/b&gt; Lưu ảnh/video&lt;br&gt;[S3 API]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.1000;entryX=0.0000;entryY=0.1000;" edge="1" parent="1" source="backend" target="r2">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f16" value="&lt;b&gt;8'&lt;/b&gt; Xác nhận,&lt;br&gt;URL tệp" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.4500;entryX=1.0000;entryY=0.4500;" edge="1" parent="1" source="r2" target="backend">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f17" value="&lt;b&gt;9&lt;/b&gt; Cache, đưa job AI&lt;br&gt;vào hàng đợi [RESP]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.7000;entryX=0.1000;entryY=0.0000;" edge="1" parent="1" source="backend" target="redis">
+          <mxGeometry x="-0.35" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f18" value="&lt;b&gt;9'&lt;/b&gt; Dữ liệu cache,&lt;br&gt;trạng thái job" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0300;exitY=0.0000;entryX=1.0000;entryY=0.9200;" edge="1" parent="1" source="redis" target="backend">
+          <mxGeometry x="-0.45" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f19" value="&lt;b&gt;10&lt;/b&gt; Đọc/ghi dữ liệu&lt;br&gt;[SQL/TLS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2188;exitY=1.0000;entryX=0.2188;entryY=0.0000;" edge="1" parent="1" source="backend" target="primary">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f20" value="&lt;b&gt;10'&lt;/b&gt; Kết quả truy vấn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.7812;exitY=0.0000;entryX=0.7812;entryY=1.0000;" edge="1" parent="1" source="primary" target="backend">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f25" value="&lt;b&gt;13&lt;/b&gt; Nhận job, cập nhật&lt;br&gt;trạng thái [RESP]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.7000;entryX=0.9000;entryY=0.0000;" edge="1" parent="1" source="ai" target="redis">
+          <mxGeometry x="-0.35" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f26" value="&lt;b&gt;13'&lt;/b&gt; Job cần xử lý,&lt;br&gt;xác nhận" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.9700;exitY=0.0000;entryX=0.0000;entryY=0.9200;" edge="1" parent="1" source="redis" target="ai">
+          <mxGeometry x="-0.45" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f27" value="&lt;b&gt;14&lt;/b&gt; Tải ảnh sản phẩm&lt;br&gt;[S3 API]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.1000;entryX=1.0000;entryY=0.1000;" edge="1" parent="1" source="ai" target="r2">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f28" value="&lt;b&gt;14'&lt;/b&gt; Dữ liệu ảnh" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.4500;entryX=0.0000;entryY=0.4500;" edge="1" parent="1" source="r2" target="ai">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f29" value="&lt;b&gt;15&lt;/b&gt; Lưu/đọc dữ liệu AI&lt;br&gt;[REST/gRPC]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2500;exitY=1.0000;entryX=0.2500;entryY=0.0000;" edge="1" parent="1" source="ai" target="gateway">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f30" value="&lt;b&gt;15'&lt;/b&gt; Kết quả,&lt;br&gt;mã trạng thái" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.7500;exitY=0.0000;entryX=0.7500;entryY=1.0000;" edge="1" parent="1" source="gateway" target="ai">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f31" value="&lt;b&gt;16&lt;/b&gt; Gửi ảnh + prompt&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.0400;entryX=0.0000;entryY=0.1200;" edge="1" parent="1" source="ai" target="gemini">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f32" value="&lt;b&gt;16'&lt;/b&gt; Kết quả nhận diện,&lt;br&gt;nội dung" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.8000;entryX=1.0000;entryY=0.3200;" edge="1" parent="1" source="gemini" target="ai">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f33" value="&lt;b&gt;17&lt;/b&gt; Truy xuất giá tương tự&lt;br&gt;[HTTPS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.6200;entryX=0.0000;entryY=0.1200;" edge="1" parent="1" source="ai" target="price">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f34" value="&lt;b&gt;17'&lt;/b&gt; Dữ liệu giá,&lt;br&gt;nguồn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.8000;entryX=1.0000;entryY=0.9000;" edge="1" parent="1" source="price" target="ai">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f35" value="&lt;b&gt;18&lt;/b&gt; Ghi/đọc dữ liệu&lt;br&gt;[SQL/TLS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0000;exitY=0.2200;entryX=1.0000;entryY=0.2200;" edge="1" parent="1" source="gateway" target="primary">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f36" value="&lt;b&gt;18'&lt;/b&gt; Kết quả&lt;br&gt;truy vấn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.7000;entryX=0.0000;entryY=0.7000;" edge="1" parent="1" source="primary" target="gateway">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f37" value="&lt;b&gt;19&lt;/b&gt; Đọc dự phòng khi&lt;br&gt;Primary lỗi [SQL/TLS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0800;exitY=1.0000;entryX=1.0000;entryY=0.2200;" edge="1" parent="1" source="gateway" target="backup">
+          <mxGeometry x="-0.6" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f38" value="&lt;b&gt;19'&lt;/b&gt; Kết quả&lt;br&gt;truy vấn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=1.0000;exitY=0.6500;entryX=0.3000;entryY=1.0000;" edge="1" parent="1" source="backup" target="gateway">
+          <mxGeometry x="-0.6" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f39" value="&lt;b&gt;20&lt;/b&gt; Sao lưu/đồng bộ&lt;br&gt;[WAL streaming]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.2188;exitY=1.0000;entryX=0.2188;entryY=0.0000;" edge="1" parent="1" source="primary" target="backup">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f40" value="&lt;b&gt;20'&lt;/b&gt; Xác nhận&lt;br&gt;đồng bộ" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.7812;exitY=0.0000;entryX=0.7812;entryY=1.0000;" edge="1" parent="1" source="backup" target="primary">
+          <mxGeometry x="0.0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="C4 Model - Level 2: Container Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="20" width="1000" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Multi-Agent Platform for Automated Pricing and Sales Content Generation for the Second-hand Market. Ràng buộc: AI Service không truy cập CSDL trực tiếp, chỉ qua Database Access Gateway nối với Primary DB và Backup DB." style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="100" y="56" width="2000" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_box" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1850" width="2440" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_title" value="LEGEND (Chú giải)" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;" vertex="1" parent="lg_box">
+          <mxGeometry x="16.0" y="8.0" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_p" value="" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="lg_box">
+          <mxGeometry x="20.0" y="50.0" width="70" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_pt" value="&lt;b&gt;Person&lt;/b&gt;: vai trò người dùng (Người bán, Người mua, Admin)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="100.0" y="50.0" width="380" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_c" value="" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="lg_box">
+          <mxGeometry x="500.0" y="60.0" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_ct" value="&lt;b&gt;Container&lt;/b&gt;: ứng dụng/dịch vụ chạy riêng, triển khai độc lập (kèm công nghệ)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="620.0" y="50.0" width="340" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_d" value="" style="shape=cylinder3;size=14;boundedLbl=1;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#23A2D9;strokeColor=#0E7DAD;" vertex="1" parent="lg_box">
+          <mxGeometry x="980.0" y="55.0" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_dt" value="&lt;b&gt;Database / Store&lt;/b&gt; (hình trụ): nơi lưu dữ liệu, cache hoặc tệp" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="1080.0" y="50.0" width="360" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_b" value="" style="shape=cylinder3;size=14;boundedLbl=1;dashed=1;dashPattern=8 4;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#5FB6DF;strokeColor=#0E7DAD;strokeWidth=2;" vertex="1" parent="lg_box">
+          <mxGeometry x="1460.0" y="55.0" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_bt" value="&lt;b&gt;Backup Database&lt;/b&gt; (hình trụ nét đứt): CSDL sao lưu, đồng bộ từ Primary" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="1560.0" y="50.0" width="360" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_e" value="" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="lg_box">
+          <mxGeometry x="1940.0" y="60.0" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_et" value="&lt;b&gt;External System&lt;/b&gt;: hệ thống bên ngoài, nhóm không sở hữu" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="2060.0" y="50.0" width="340" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_bd" value="" style="rounded=1;arcSize=6;html=1;fillColor=none;strokeColor=#1061B0;strokeWidth=2;dashed=1;dashPattern=10 6;" vertex="1" parent="lg_box">
+          <mxGeometry x="20.0" y="145.0" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_bdt" value="&lt;b&gt;System Boundary&lt;/b&gt; (khung nét đứt): phạm vi hệ thống do nhóm xây dựng" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="140.0" y="140.0" width="340" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_a1" value="" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="lg_box">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500.0" y="170.0" as="sourcePoint" />
+            <mxPoint x="600.0" y="170.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lg_a1t" value="&lt;b&gt;Nét liền, số n&lt;/b&gt;: luồng đi (request), kèm giao thức [ ]" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="620.0" y="140.0" width="340" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_a2" value="" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="lg_box">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="980.0" y="170.0" as="sourcePoint" />
+            <mxPoint x="1080.0" y="170.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lg_a2t" value="&lt;b&gt;Nét đứt, số n'&lt;/b&gt;: luồng trả về (response) của luồng đi n" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="1100.0" y="140.0" width="340" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_grp" value="&lt;b&gt;Nhóm luồng:&lt;/b&gt; 1-3 người dùng và ứng dụng client; 4-7 client qua Edge vào Backend; 8-10 Backend (R2, Redis, Primary DB; thanh toán giả lập nằm trong Backend nên không còn luồng 11, 12 ra cổng thanh toán); 13-17 AI Service (Redis, R2, Gateway, Gemini, nguồn giá); 18-20 lớp dữ liệu (Gateway, Primary, Backup)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="1460.0" y="135.0" width="940" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_rule" value="&lt;b&gt;Quy tắc kiến trúc:&lt;/b&gt; (1) Backend không chạy AI nặng, chỉ tạo job (luồng 9) và AI Service lấy job (luồng 13). (2) &lt;b&gt;AI Service không truy cập Database trực tiếp&lt;/b&gt;: mọi đọc/ghi qua Database Access Gateway (luồng 15, 18), Gateway nối với Primary DB và Backup DB (luồng 18, 19). (3) Primary DB sao lưu liên tục sang Backup DB (luồng 20). (4) AI chỉ đề xuất; người bán duyệt và quyết định đăng." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="20.0" y="225.0" width="2380" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

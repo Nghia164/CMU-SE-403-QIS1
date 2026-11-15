@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ClientLink';
 import { Button } from '@/components/ds';
 
 export default function NotFound() {

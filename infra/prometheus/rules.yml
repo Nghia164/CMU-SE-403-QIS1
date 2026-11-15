@@ -1,0 +1,25 @@
+# Độ sẵn sàng phần chợ (QA-A3 >= 99,5%).
+# "Phần chợ" = mọi yêu cầu API trừ AI (/api/v1/ai/...), luồng SSE, /healthz, /metrics và đường dẫn không khớp route
+# (quét bot sinh 404 không phải lỗi của chợ). Yêu cầu bị coi là lỗi khi trả 5xx.
+# Prometheus giữ 15 ngày nên cửa sổ dài nhất là 7 ngày.
+groups:
+  - name: masm_availability
+    interval: 1m
+    rules:
+      - record: masm:marketplace_requests:rate5m
+        expr: |
+          sum(rate(masm_http_requests_total{path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[5m]))
+      - record: masm:marketplace_errors:rate5m
+        expr: |
+          sum(rate(masm_http_requests_total{status=~"5..", path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[5m]))
+      - record: masm:marketplace_availability:ratio1h
+        expr: |
+          1 - sum(increase(masm_http_requests_total{status=~"5..", path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[1h]) or vector(0))
+                / clamp_min(sum(increase(masm_http_requests_total{path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[1h])), 1)
+      - record: masm:marketplace_availability:ratio7d
+        expr: |
+          1 - sum(increase(masm_http_requests_total{status=~"5..", path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[7d]) or vector(0))
+                / clamp_min(sum(increase(masm_http_requests_total{path!~"/api/v1/ai/.*|/api/v1/notifications/stream|/healthz|/metrics|unmatched"}[7d])), 1)
+      # Thời gian backend trả lời được /metrics (đo từ Prometheus, độc lập với lưu lượng).
+      - record: masm:backend_uptime:ratio7d
+        expr: avg_over_time(up{job="backend"}[7d])

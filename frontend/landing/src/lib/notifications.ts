@@ -1,4 +1,4 @@
-import { authFetch, authJSON } from './session';
+import { api, authFetch, unwrap } from './client';
 
 export interface Notice {
   id: string;
@@ -10,9 +10,16 @@ export interface Notice {
   created_at: string;
 }
 
-export const fetchNotices = () => authJSON<{ items: Notice[]; unread: number }>('/notifications');
-export const markRead = (id: string) => authJSON<void>(`/notifications/${id}/read`, { method: 'POST' });
-export const markAllRead = () => authJSON<void>('/notifications/read-all', { method: 'POST' });
+export const fetchNotices = async () => {
+  const r = unwrap(await api.GET('/notifications'));
+  return { items: (r.items ?? []) as Notice[], unread: r.unread ?? 0 };
+};
+export const markRead = async (id: string) => {
+  unwrap(await api.POST('/notifications/{id}/read', { params: { path: { id } } }));
+};
+export const markAllRead = async () => {
+  unwrap(await api.POST('/notifications/read-all'));
+};
 
 /**
  * Nghe luồng SSE bằng fetch (EventSource không gửi được header Authorization).

@@ -19,6 +19,8 @@ type Queue interface {
 	Push(ctx context.Context, t task) error
 	// Pop chờ tới khi có task; trả lỗi khi ctx bị huỷ.
 	Pop(ctx context.Context) (task, error)
+	// Len là số task đang chờ (cho metrics và cảnh báo hàng đợi dài).
+	Len(ctx context.Context) (int64, error)
 }
 
 var ErrQueueFull = errors.New("hàng đợi AI đang đầy")
@@ -39,6 +41,8 @@ func (q *memQueue) Push(_ context.Context, t task) error {
 		return ErrQueueFull
 	}
 }
+
+func (q *memQueue) Len(context.Context) (int64, error) { return int64(len(q.ch)), nil }
 
 func (q *memQueue) Pop(ctx context.Context) (task, error) {
 	select {
@@ -67,6 +71,8 @@ func (q *redisQueue) Push(ctx context.Context, t task) error {
 	b, _ := json.Marshal(t)
 	return q.rdb.LPush(ctx, q.key, b).Err()
 }
+
+func (q *redisQueue) Len(ctx context.Context) (int64, error) { return q.rdb.LLen(ctx, q.key).Result() }
 
 func (q *redisQueue) Pop(ctx context.Context) (task, error) {
 	for {

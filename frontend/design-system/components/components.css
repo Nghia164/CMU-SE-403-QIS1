@@ -150,7 +150,9 @@ select.masm-input{padding-right:40px;cursor:pointer}
 .masm-pay:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
 .masm-pay:has(input:focus-visible){box-shadow:var(--focus-ring)}
 .masm-pay:has(input:disabled){opacity:.5;cursor:not-allowed}
-.masm-pay-logo{flex:none;width:44px;height:44px;border-radius:var(--radius-md);display:grid;place-items:center;color:#fff;font:800 11px/1 var(--font-sans);letter-spacing:-.01em}
+.masm-pay-logo{flex:none;width:44px;height:44px;border-radius:var(--radius-md);display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);font:800 11px/1 var(--font-sans);letter-spacing:-.01em}
+.masm-pay--static{cursor:default;border-color:var(--primary);background:var(--primary-soft)}
+.masm-pay--static .masm-pay-logo{background:var(--surface-card)}
 /* Upload */
 .masm-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 16px;border:1.5px dashed var(--border-strong);border-radius:var(--radius-lg);background:var(--surface-card);text-align:center;cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast);width:100%;font:inherit;color:inherit}
 .masm-drop:hover,.masm-drop[data-over="true"]{border-color:var(--primary);background:var(--primary-soft)}
@@ -180,7 +182,6 @@ select.masm-input{padding-right:40px;cursor:pointer}
 .masm-otl-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-sunken);color:var(--text-subtle)}
 .masm-otl li[data-state="done"] .masm-otl-dot{background:var(--primary);color:var(--text-on-primary)}
 .masm-otl li[data-state="current"] .masm-otl-dot{background:var(--primary-soft);color:var(--primary-text);box-shadow:0 0 0 2px var(--primary)}
-.masm-otl li[data-state="cancelled"] .masm-otl-dot{background:var(--danger-bg);color:var(--danger-text)}
 .masm-otl-t{font:600 14px/1.35 var(--font-sans);color:var(--text-strong);padding-top:5px}
 .masm-otl li[data-state="upcoming"] .masm-otl-t{color:var(--text-subtle);font-weight:500}
 .masm-otl-s{font:400 13px/1.4 var(--font-sans);color:var(--text-muted)}

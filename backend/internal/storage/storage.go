@@ -21,6 +21,7 @@ type Presigner interface {
 
 type R2 struct {
 	client *s3.PresignClient
+	api    *s3.Client // đọc, ghi, xóa object (objects.go)
 	bucket string
 }
 
@@ -44,7 +45,7 @@ func NewR2(c R2Config) (*R2, error) {
 		}
 		o.UsePathStyle = true
 	})
-	return &R2{client: s3.NewPresignClient(cl), bucket: c.Bucket}, nil
+	return &R2{client: s3.NewPresignClient(cl), api: cl, bucket: c.Bucket}, nil
 }
 
 func (r *R2) PresignPut(ctx context.Context, key, contentType string, size int64, ttl time.Duration) (string, error) {

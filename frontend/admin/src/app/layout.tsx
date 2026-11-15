@@ -5,7 +5,7 @@ import './admin.css';
 
 export const metadata: Metadata = {
   title: { default: 'MASM Admin', template: '%s · MASM Admin' },
-  description: 'Quản trị MASM: tài khoản, kiểm duyệt tin, báo cáo vi phạm, đơn hàng.',
+  description: 'Quản trị MASM: tài khoản, quản lý tin, báo cáo vi phạm, đơn hàng, hạn mức AI.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#157260' };
 

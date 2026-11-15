@@ -1,0 +1,45 @@
+<!-- @dsCard group="Admin" viewport="1440x860" name="Admin panel (React)" subtitle="Accounts, listing management (take down / restore, no pre-approval), violation reports" -->
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MASM — Quản trị</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script>window.MASM = window.MASMDesignSystem_18ce8c;</script>
+</head><body><div id="root"></div>
+<script type="text/babel" src="screens.jsx"></script>
+<script type="text/babel">
+function AdminApp() {
+  const { Tabs, StatCard } = window.MASM;
+  const [theme, setTheme] = React.useState(localStorage.getItem('masm-admin-theme') || 'light');
+  const [tab, setTab] = React.useState(localStorage.getItem('masm-admin-tab') || 'mod');
+  const [users, setUsers] = React.useState(A_USERS);
+  const [mod, setMod] = React.useState(A_LISTINGS);
+  const [rep, setRep] = React.useState(A_REPORTS);
+  React.useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('masm-admin-theme', theme); }, [theme]);
+  React.useEffect(() => localStorage.setItem('masm-admin-tab', tab), [tab]);
+  const openRep = rep.filter(r => r.status !== 'done').length;
+  const section = ['acc', 'mod', 'rep'].includes(tab) ? tab : 'overview';
+  return <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <ASidebar section={section} setSection={s => ['acc', 'mod', 'rep'].includes(s) && setTab(s)} counts={{ mod: 0, rep: openRep }} />
+    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <ATopbar theme={theme} setTheme={setTheme} />
+      <main style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div><h1 style={{ margin: 0, font: 'var(--type-h2)', color: 'var(--text-strong)' }}>Bảng quản trị</h1><p style={{ margin: '4px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-muted)' }}>Cập nhật lúc 10:24 · Thứ Hai, 09/11/2026</p></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 16 }}>
+          <StatCard icon="users" label="Tài khoản hoạt động" value="18.402" delta="+3,2%" hint="30 ngày" />
+          <StatCard icon="eye-off" label="Tin đã gỡ" value={mod.filter(r => r.status === "removed").length} hint="đang bị gỡ" />
+          <StatCard icon="flag" label="Báo cáo chưa xử lý" value={openRep} delta="+5" deltaTone="danger" hint="hôm nay" />
+          <StatCard icon="wallet" label="Giá trị giao dịch" value="412 tr ₫" delta="+12%" hint="7 ngày" />
+        </div>
+        <Tabs label="Khu vực quản trị" value={tab} onChange={setTab} items={[{ value: 'acc', label: 'Tài khoản', icon: 'users', count: users.length }, { value: 'mod', label: 'Quản lý tin', icon: 'file-text', count: mod.length }, { value: 'rep', label: 'Báo cáo vi phạm', icon: 'flag', count: openRep }]} />
+        {tab === 'acc' && <AAccounts users={users} setUsers={setUsers} />}
+        {tab === 'mod' && <AListings rows={mod} setRows={setMod} />}
+        {tab === 'rep' && <AReports rows={rep} setRows={setRep} />}
+      </main>
+    </div>
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<AdminApp />);
+</script></body></html>

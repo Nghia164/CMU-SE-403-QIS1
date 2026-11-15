@@ -16,12 +16,12 @@ func Seed(r Repo, adminEmail, adminPassword string, demo bool) {
 	if _, err := r.UserByEmail(adminEmail); err == nil {
 		return // đã seed (CSDL bền vững): không nhân đôi dữ liệu
 	}
-	_, _ = r.CreateUser(User{Name: "Quản trị viên", Email: adminEmail, PasswordHash: hash(adminPassword), Role: RoleAdmin, Status: "active"})
+	_, _ = r.CreateUser(User{Name: "Quản trị viên", Email: adminEmail, PasswordHash: hash(adminPassword), Role: RoleAdmin, Status: "active", TermsVersion: CurrentTermsVersion, TermsAcceptedAt: time.Now()})
 	if !demo {
 		return
 	}
-	seller, _ := r.CreateUser(User{Name: "Minh Anh", Email: "seller@masm.vn", PasswordHash: hash("Demo@12345"), Role: RoleSeller, Status: "active"})
-	_, _ = r.CreateUser(User{Name: "Ngọc Trâm", Email: "buyer@masm.vn", PasswordHash: hash("Demo@12345"), Role: RoleBuyer, Status: "active"})
+	seller, _ := r.CreateUser(User{Name: "Minh Anh", Email: "seller@masm.vn", PasswordHash: hash("Demo@12345"), Role: RoleSeller, Status: "active", TermsVersion: CurrentTermsVersion, TermsAcceptedAt: time.Now()})
+	_, _ = r.CreateUser(User{Name: "Ngọc Trâm", Email: "buyer@masm.vn", PasswordHash: hash("Demo@12345"), Role: RoleBuyer, Status: "active", TermsVersion: CurrentTermsVersion, TermsAcceptedAt: time.Now()})
 
 	now := time.Now()
 	type s struct {
@@ -39,14 +39,14 @@ func Seed(r Repo, adminEmail, adminPassword string, demo bool) {
 		{"Bộ sách Harry Potter bản tiếng Việt (7 cuốn)", "Đủ 7 tập, gáy sách còn đẹp.", "Tốt", "Thủ Đức, TP.HCM", "sach", "book-open", 480000, 0, 6 * time.Hour, "active"},
 		{"Nồi chiên không dầu Philips 4.1L", "Hoạt động tốt, lòng nồi chống dính còn mới.", "Tốt", "Long Biên, Hà Nội", "nha", "cooking-pot", 890000, 0, 96 * time.Hour, "sold"},
 		{"Đàn guitar acoustic Yamaha F310", "Đàn tiếng ấm, có bao đàn.", "Khá", "Biên Hoà, Đồng Nai", "khac", "guitar", 1750000, 0, 168 * time.Hour, "active"},
-		{"Túi xách hàng hiệu like auth giá rẻ", "Túi nhập khẩu, giá thanh lý.", "Như mới", "Q.1, TP.HCM", "thoi-trang", "shopping-bag", 350000, 0, 12 * time.Minute, "pending_review"},
+		{"Túi xách hàng hiệu like auth giá rẻ", "Túi nhập khẩu, giá thanh lý.", "Như mới", "Q.1, TP.HCM", "thoi-trang", "shopping-bag", 350000, 0, 12 * time.Minute, "removed"},
 	} {
 		l := Listing{
 			Title: x.title, Description: x.desc, Condition: x.cond, Location: x.loc, Category: x.cat, Icon: x.icon,
 			Price: x.price, OriginalPrice: x.orig, SellerID: seller.ID, SellerName: seller.Name,
 			Status: x.status, CreatedAt: now.Add(-x.ago),
 		}
-		if x.status == "pending_review" {
+		if x.status == "removed" {
 			l.AIVerdict, l.AIScore = "Nghi hàng giả", 71
 		}
 		r.CreateListing(l)

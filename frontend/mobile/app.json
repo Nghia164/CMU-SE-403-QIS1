@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "MASM",
+    "slug": "masm",
+    "scheme": "masm",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "vn.masm.app"
+    },
+    "android": {
+      "package": "vn.masm.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#EEF8F5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MASM cần dùng máy ảnh để bạn chụp ảnh sản phẩm khi đăng bán.",
+          "photosPermission": "MASM cần truy cập ảnh để bạn chọn ảnh sản phẩm khi đăng bán.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#157260"
+        }
+      ]
+    ],
+    "extra": {}
+  }
+}

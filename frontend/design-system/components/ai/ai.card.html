@@ -1,0 +1,20 @@
+<!-- @dsCard group="Components" viewport="700x560" name="AI" subtitle="AiPriceRange, AiProgress, AiSuggestion, ConfidenceBar, AiBadge" -->
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{padding:20px;background:var(--surface-card)}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.c{display:flex;flex-direction:column;gap:14px}.k{font:500 11px/1.3 var(--font-mono);color:var(--text-subtle);margin-bottom:6px}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const DS = window.MASMDesignSystem_18ce8c;
+const { AiPriceRange, AiProgress, AiSuggestion, AiBadge } = DS;
+const src=[{source:'Chợ Tốt',title:'Asama 26" màu xanh',price:1300000,condition:'Tốt'},{source:'Facebook',title:'Xe đạp Asama đi học',price:1150000,condition:'Khá'},{source:'Chợ Tốt',title:'Asama AMT 26 inch',price:1600000,condition:'Như mới'},{source:'Shopee',title:'Xe Asama cũ thanh lý',price:1050000,condition:'Cũ'},{source:'Facebook',title:'Asama mới 90%',price:1700000}];
+function App(){const [p,setP]=React.useState('optimal');const [r,setR]=React.useState(false);return <div style={{display:'grid',gridTemplateColumns:'1.15fr 1fr',gap:16,alignItems:'start'}}>
+<AiPriceRange quick={1200000} optimal={1450000} confidence={82} basis="Dựa trên 12 tin tương tự trong 30 ngày" sources={src} selected={p} onSelect={setP} onEdit={()=>{}} onRegenerate={()=>{setR(true);setTimeout(()=>setR(false),1200)}} regenerating={r}/>
+<div className="c">
+<AiProgress progress={62} steps={[{label:'Nhận diện sản phẩm',status:'done',detail:'Xe đạp Asama 26 inch · 91%'},{label:'Đánh giá tình trạng',status:'done',detail:'Tốt — trầy nhẹ ở khung'},{label:'So sánh giá thị trường',status:'running',detail:'Đang đọc 12 tin tương tự…'},{label:'Soạn tiêu đề & mô tả',status:'pending'}]} onCancel={()=>{}}/>
+<AiSuggestion label="Tiêu đề" onEdit={()=>{}} onRegenerate={()=>{}}>Xe đạp Asama 26 inch, mới thay lốp, khung chắc</AiSuggestion>
+<div className="r"><AiBadge/><AiBadge size="sm">AI</AiBadge></div>
+</div></div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>

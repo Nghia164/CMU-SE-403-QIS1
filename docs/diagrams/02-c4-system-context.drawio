@@ -1,0 +1,109 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="c4ctx" name="C4 - System Context">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sys" value="&lt;b&gt;Nền tảng chợ đồ cũ có AI hỗ trợ&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Software System]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Nền tảng web/mobile để người bán đăng bán, người mua tìm kiếm - thêm vào giỏ - thanh toán giả lập ngay trên nền tảng (không có cổng thanh toán thật).&lt;br&gt;Hệ thống đa tác tử AI nhận diện sản phẩm từ ảnh, đề xuất khoảng giá và sinh nội dung bán hàng;&lt;br&gt;AI chỉ đề xuất, người bán duyệt và quyết định cuối cùng. Tin hiển thị ngay khi người bán xác nhận; Admin quản lý tài khoản, gỡ/khôi phục tin vi phạm, hạn mức AI và giám sát." style="rounded=1;arcSize=6;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#1061B0;strokeColor=#0D5091;" vertex="1" parent="1">
+          <mxGeometry x="250" y="470" width="1400" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="seller" value="&lt;b&gt;Người bán (Seller)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Tải ảnh, nhận gợi ý AI, duyệt/sửa rồi đăng bán, quản lý tin và đơn, nhắn tin" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="500" y="110" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="buyer" value="&lt;b&gt;Người mua (Buyer)&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Tìm kiếm, giỏ hàng, thanh toán giả lập, nhắn tin, đánh giá" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="900" y="110" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;b&gt;Admin&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Quản lý tài khoản, gỡ/khôi phục tin, xử lý báo cáo, hạn mức AI, giám sát hệ thống" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="110" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="gemini" value="&lt;b&gt;Google Gemini API&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External System]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Mô hình AI bên ngoài: nhận diện sản phẩm từ ảnh, sinh tiêu đề, mô tả, hashtag" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="1">
+          <mxGeometry x="280" y="900" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="price" value="&lt;b&gt;Nguồn dữ liệu giá bên ngoài&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External System]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Các trang/chợ đồ cũ công khai, nơi thu thập giá sản phẩm tương tự" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="1">
+          <mxGeometry x="640" y="900" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="&lt;b&gt;1&lt;/b&gt; Tải ảnh, duyệt/sửa gợi ý,&lt;br&gt;đăng bán, quản lý đơn&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1;entryX=0.1857;entryY=0;" edge="1" parent="1" source="seller" target="sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" value="&lt;b&gt;1'&lt;/b&gt; Gợi ý giá + nội dung,&lt;br&gt;trạng thái tin và đơn" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.3143;exitY=0;entryX=0.9500;entryY=1;" edge="1" parent="1" source="sys" target="seller">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" value="&lt;b&gt;2&lt;/b&gt; Tìm kiếm, xem sản phẩm,&lt;br&gt;giỏ hàng, thanh toán giả lập, nhắn tin&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1;entryX=0.4714;entryY=0;" edge="1" parent="1" source="buyer" target="sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" value="&lt;b&gt;2'&lt;/b&gt; Kết quả tìm kiếm, chi tiết,&lt;br&gt;trạng thái đơn hàng" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.6000;exitY=0;entryX=0.9500;entryY=1;" edge="1" parent="1" source="sys" target="buyer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" value="&lt;b&gt;3&lt;/b&gt; Quản lý tài khoản, gỡ/khôi phục tin, hạn mức AI,&lt;br&gt;xử lý báo cáo, xem giám sát&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0500;exitY=1;entryX=0.7571;entryY=0;" edge="1" parent="1" source="admin" target="sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" value="&lt;b&gt;3'&lt;/b&gt; Dữ liệu quản trị, báo cáo,&lt;br&gt;số liệu hệ thống" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8857;exitY=0;entryX=0.9500;entryY=1;" edge="1" parent="1" source="sys" target="admin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" value="&lt;b&gt;4&lt;/b&gt; Gửi ảnh + prompt: nhận diện,&lt;br&gt;sinh nội dung&lt;br&gt;[HTTPS/JSON]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.0429;exitY=1;entryX=0.1250;entryY=0;" edge="1" parent="1" source="sys" target="gemini">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f8" value="&lt;b&gt;4'&lt;/b&gt; Kết quả nhận diện,&lt;br&gt;tiêu đề, mô tả, hashtag" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8750;exitY=0;entryX=0.1714;entryY=1;" edge="1" parent="1" source="gemini" target="sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f9" value="&lt;b&gt;5&lt;/b&gt; Truy xuất giá sản phẩm&lt;br&gt;tương tự&lt;br&gt;[HTTPS]" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.3000;exitY=1;entryX=0.1250;entryY=0;" edge="1" parent="1" source="sys" target="price">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" value="&lt;b&gt;5'&lt;/b&gt; Dữ liệu giá&lt;br&gt;và nguồn tham chiếu" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;exitX=0.8750;exitY=0;entryX=0.4286;entryY=1;" edge="1" parent="1" source="price" target="sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="C4 Model - Level 1: System Context Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="20" width="900" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Multi-Agent Platform for Automated Pricing and Sales Content Generation for the Second-hand Market" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="100" y="52" width="1200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_box" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1090" width="1580" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_title" value="LEGEND (Chú giải)" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;" vertex="1" parent="lg_box">
+          <mxGeometry x="16.0" y="8.0" width="300" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_p" value="" style="shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#083F75;strokeColor=#06315C;" vertex="1" parent="lg_box">
+          <mxGeometry x="20.0" y="50.0" width="70" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_pt" value="&lt;b&gt;Person&lt;/b&gt;: vai trò người dùng của hệ thống (Người bán, Người mua, Admin)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="100.0" y="50.0" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_s" value="" style="rounded=1;arcSize=6;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#1061B0;strokeColor=#0D5091;" vertex="1" parent="lg_box">
+          <mxGeometry x="390.0" y="60.0" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_st" value="&lt;b&gt;Software System&lt;/b&gt;: hệ thống đang được mô tả (thuộc phạm vi nhóm xây dựng)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="510.0" y="50.0" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_e" value="" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontSize=12;fontColor=#ffffff;align=center;fillColor=#8C8496;strokeColor=#736782;" vertex="1" parent="lg_box">
+          <mxGeometry x="790.0" y="60.0" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_et" value="&lt;b&gt;External System&lt;/b&gt;: hệ thống bên ngoài, nhóm không sở hữu nhưng hệ thống phụ thuộc" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="910.0" y="50.0" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_a1" value="" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#1F3864;strokeColor=#1F3864;strokeWidth=2;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="lg_box">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="20.0" y="165.0" as="sourcePoint" />
+            <mxPoint x="110.0" y="165.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lg_a1t" value="&lt;b&gt;Nét liền, số n&lt;/b&gt;: luồng đi (request) theo thứ tự nghiệp vụ, kèm giao thức" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="125.0" y="140.0" width="330" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_a2" value="" style="endArrow=blockThin;endFill=1;html=1;fontSize=11;fontColor=#595959;strokeColor=#7F7F7F;strokeWidth=2;dashed=1;dashPattern=6 4;labelBackgroundColor=#ffffff;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="lg_box">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500.0" y="165.0" as="sourcePoint" />
+            <mxPoint x="590.0" y="165.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lg_a2t" value="&lt;b&gt;Nét đứt, số n'&lt;/b&gt;: luồng trả về (response) tương ứng với luồng đi n" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="605.0" y="140.0" width="330" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_note" value="Cặp &lt;b&gt;n / n'&lt;/b&gt; luôn đi cùng nhau: ví dụ &lt;b&gt;4&lt;/b&gt; gửi ảnh đến Gemini, &lt;b&gt;4'&lt;/b&gt; trả kết quả nhận diện. Nhãn trong ngoặc [ ] là giao thức/định dạng. AI chỉ đề xuất; người bán duyệt và quyết định." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="lg_box">
+          <mxGeometry x="960.0" y="135.0" width="600" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

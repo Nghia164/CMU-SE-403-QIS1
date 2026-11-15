@@ -1,0 +1,30 @@
+<!-- @dsCard group="Web app" viewport="1280x860" name="Web app (Next.js)" subtitle="Browse → detail → cart → demo checkout → order status; Đăng tin opens the AI sell wizard" -->
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MASM — Web</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script>window.MASM = window.MASMDesignSystem_18ce8c;</script>
+</head><body><div id="root"></div>
+<script type="text/babel" src="../mobile/data.jsx"></script>
+<script type="text/babel" src="../mobile/sell-flow.jsx"></script>
+<script type="text/babel" src="chrome.jsx"></script>
+<script type="text/babel" src="pages.jsx"></script>
+<script type="text/babel">
+function WebApp() {
+  const [route, setRoute] = React.useState(() => { try { return JSON.parse(localStorage.getItem('masm-web-route')) || { name: 'home' }; } catch (e) { return { name: 'home' }; } });
+  const [saved, setSaved] = React.useState(['l2']);
+  const go = r => { setRoute(r); localStorage.setItem('masm-web-route', JSON.stringify(r)); window.scrollTo(0, 0); };
+  const toggleSave = id => setSaved(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  let page;
+  if (route.name === 'detail') page = <WDetail id={route.id} go={go} saved={saved} toggleSave={toggleSave} />;
+  else if (route.name === 'checkout') page = <WCheckout id={route.id} go={go} />;
+  else if (route.name === 'order') page = <WOrder fresh={route.fresh} />;
+  else if (route.name === 'sell') page = <div style={{ maxWidth: 560, margin: '24px auto', height: 'calc(100vh - 140px)', minHeight: 640, border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xl)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}><SellFlow onClose={() => go({ name: 'home' })} onDone={() => go({ name: 'home' })} /></div>;
+  else page = <WHome go={go} saved={saved} toggleSave={toggleSave} />;
+  return <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}><WebHeader go={go} route={route.name} savedCount={saved.length} /><main style={{ flex: 1 }}>{page}</main>{route.name !== 'sell' && <WebFooter />}</div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<WebApp />);
+</script></body></html>

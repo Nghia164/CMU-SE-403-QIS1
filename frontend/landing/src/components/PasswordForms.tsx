@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Input } from './ds';
-import { ApiError, forgotPassword, hasApi, resetPassword } from '@/lib/session';
+import { api, errorMessage, unwrap } from '@/lib/client';
 
-const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Không kết nối được máy chủ. Bạn thử lại sau.');
+const msg = errorMessage;
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
@@ -19,7 +19,7 @@ export function ForgotPasswordForm() {
     setError('');
     setBusy(true);
     try {
-      if (hasApi) await forgotPassword(email.trim());
+      unwrap(await api.POST('/auth/forgot-password', { body: { email: email.trim() } }));
       setSent(true);
     } catch (e) {
       setError(msg(e));
@@ -72,7 +72,7 @@ export function ResetPasswordForm() {
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      if (hasApi) await resetPassword(token, pw);
+      unwrap(await api.POST('/auth/reset-password', { body: { token, new_password: pw } }));
       setDone(true);
     } catch (err) {
       setErrors({ form: msg(err) });

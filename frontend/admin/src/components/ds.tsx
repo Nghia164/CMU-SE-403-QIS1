@@ -13,6 +13,7 @@ import { Toast as T } from '@ds/components/feedback/Toast';
 import { Tabs as Tb } from '@ds/components/navigation/Tabs';
 import { DataTable as DT } from '@ds/components/admin/DataTable';
 import { StatCard as SC } from '@ds/components/admin/StatCard';
+import { AiBadge as AB } from '@ds/components/ai/AiBadge';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = ComponentType<any>;
@@ -28,3 +29,4 @@ export const Toast = T as unknown as Any;
 export const Tabs = Tb as unknown as Any;
 export const DataTable = DT as unknown as Any;
 export const StatCard = SC as unknown as Any;
+export const AiBadge = AB as unknown as Any;

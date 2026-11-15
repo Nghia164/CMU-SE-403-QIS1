@@ -23,12 +23,17 @@ type registerReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Role     string `json:"role"` // buyer | seller
+	// Phải bằng phiên bản điều khoản đang hiệu lực: người dùng đã tick đồng ý (US-9.1).
+	TermsVersion string `json:"terms_version"`
+	// Xác nhận từ đủ 16 tuổi (docs/PRIVACY-POLICY.md mục 7); bắt buộc true.
+	AgeConfirmed bool `json:"age_confirmed"`
 }
 
 type authResp struct {
-	Token        string     `json:"token"`
-	RefreshToken string     `json:"refresh_token"`
-	User         store.User `json:"user"`
+	Token         string     `json:"token"`
+	RefreshToken  string     `json:"refresh_token"`
+	User          store.User `json:"user"`
+	TermsOutdated bool       `json:"terms_outdated"` // true: phải đồng ý phiên bản mới (POST /me/terms-consent)
 }
 
 func (s *Server) register(c *gin.Context) {
@@ -50,6 +55,14 @@ func (s *Server) register(c *gin.Context) {
 		fail(c, 422, "weak_password", weakPasswordMsg)
 		return
 	}
+	if r.TermsVersion != store.CurrentTermsVersion {
+		fail(c, 422, "terms_required", "Bạn cần đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.")
+		return
+	}
+	if !r.AgeConfirmed {
+		fail(c, 422, "age_required", "Bạn cần xác nhận mình từ đủ 16 tuổi để đăng ký.")
+		return
+	}
 	role := store.RoleBuyer
 	if r.Role == "seller" { // không cho tự đăng ký admin
 		role = store.RoleSeller
@@ -59,7 +72,8 @@ func (s *Server) register(c *gin.Context) {
 		fail(c, 500, "internal", "Có lỗi xảy ra, vui lòng thử lại.")
 		return
 	}
-	u, err := s.repo.CreateUser(store.User{Name: r.Name, Email: r.Email, PasswordHash: string(h), Role: role, Status: "active"})
+	u, err := s.repo.CreateUser(store.User{Name: r.Name, Email: r.Email, PasswordHash: string(h), Role: role, Status: "active",
+		TermsVersion: store.CurrentTermsVersion, TermsAcceptedAt: time.Now(), AgeConfirmedAt: time.Now()})
 	if errors.Is(err, store.ErrConflict) {
 		fail(c, 409, "email_taken", "Email này đã được đăng ký.")
 		return
@@ -113,4 +127,36 @@ func (s *Server) login(c *gin.Context) {
 	c.JSON(200, resp)
 }
 
-func (s *Server) me(c *gin.Context) { c.JSON(200, cur(c)) }
+func (s *Server) me(c *gin.Context) {
+	u := cur(c)
+	c.JSON(200, struct {
+		store.User
+		TermsOutdated bool `json:"terms_outdated"`
+	}{u, u.TermsVersion != store.CurrentTermsVersion})
+}
+
+// legalVersions: phiên bản điều khoản đang hiệu lực (công khai). Nội dung ở docs/TERMS-OF-SERVICE.md và PRIVACY-POLICY.md.
+func (s *Server) legalVersions(c *gin.Context) {
+	c.JSON(200, gin.H{"terms_version": store.CurrentTermsVersion, "privacy_version": store.CurrentTermsVersion})
+}
+
+// termsConsent: người dùng đồng ý phiên bản điều khoản hiện hành (lần đầu hoặc sau khi nội dung đổi).
+func (s *Server) termsConsent(c *gin.Context) {
+	var r struct {
+		TermsVersion string `json:"terms_version"`
+	}
+	if c.ShouldBindJSON(&r) != nil || r.TermsVersion != store.CurrentTermsVersion {
+		fail(c, 422, "terms_version_mismatch", "Phiên bản điều khoản không còn hiệu lực. Vui lòng tải lại trang.")
+		return
+	}
+	u := cur(c)
+	u.TermsVersion, u.TermsAcceptedAt = r.TermsVersion, time.Now()
+	if err := s.repo.UpdateUser(u); err != nil {
+		fail(c, 500, "internal", "Có lỗi xảy ra, vui lòng thử lại.")
+		return
+	}
+	c.JSON(200, struct {
+		store.User
+		TermsOutdated bool `json:"terms_outdated"`
+	}{u, false})
+}

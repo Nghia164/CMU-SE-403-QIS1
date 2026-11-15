@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      maxLines: 1000
+      derivedFields:
+        # Bấm request_id trong log để tìm mọi dòng log cùng request_id ở các dịch vụ khác.
+        - name: request_id
+          matcherRegex: '"request_id":"([A-Za-z0-9._-]+)"'
+          url: '{job="docker"} |= `${__value.raw}`'
+          datasourceUid: loki
+          urlDisplayLabel: Cùng request_id

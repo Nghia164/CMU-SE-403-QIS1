@@ -16,12 +16,18 @@ import (
 	"masm/backend/internal/config"
 	"masm/backend/internal/httpapi"
 	"masm/backend/internal/notify"
+	"masm/backend/internal/push"
+	"masm/backend/internal/probe"
+	"masm/backend/internal/scan"
 	"masm/backend/internal/storage"
 	"masm/backend/internal/store"
 	"masm/backend/migrations"
 )
 
 func main() {
+	if probe.Requested(os.Args) {
+		os.Exit(probe.Run(probe.PortFromEnv("PORT", "8080")))
+	}
 	cfg := config.Load()
 	if os.Getenv("GIN_MODE") == "" {
 		gin.SetMode(gin.ReleaseMode)
@@ -47,23 +53,30 @@ func main() {
 
 	var client ai.Client = ai.Stub{}
 	if cfg.AIServiceURL != "" {
-		client = ai.NewHTTPClient(cfg.AIServiceURL)
+		client = ai.NewHTTPClient(cfg.AIServiceURL, cfg.AIServiceToken)
 	}
 	var up storage.Presigner = storage.Fake{BaseURL: "http://localhost:9000/fake-r2"}
+	var objects storage.Objects // nil khi chưa có R2: /uploads/complete trả 503
 	if cfg.R2AccountID != "" && cfg.R2Bucket != "" {
 		r2, err := storage.NewR2(storage.R2Config{AccountID: cfg.R2AccountID, AccessKeyID: cfg.R2AccessKeyID, SecretAccessKey: cfg.R2SecretKey, Bucket: cfg.R2Bucket})
 		if err != nil {
 			log.Fatalf("R2: %v", err)
 		}
 		up = r2
+		objects = storage.NewGuard(r2) // ngắt mạch khi R2 lỗi liên tiếp (G9)
 	} else {
 		log.Println("CẢNH BÁO: chưa cấu hình R2, upload ảnh dùng URL giả.")
+	}
+	store.MediaBaseURL = cfg.MediaBaseURL
+	if cfg.R2AccountID != "" && cfg.MediaBaseURL == "" {
+		log.Println("CẢNH BÁO: có R2 nhưng chưa đặt MEDIA_BASE_URL, tin đăng sẽ không hiện ảnh (đặt tên miền CDN của bucket).")
 	}
 	appCtx, stopApp := context.WithCancel(context.Background())
 	defer stopApp()
 	var hub notify.Hub = notify.NewMemHub()
 	var queue ai.Queue = ai.NewMemQueue()
 	var lim httpapi.Limiter // nil = trong RAM
+	var rdbCache *redis.Client
 	if cfg.RedisURL != "" {
 		opt, err := redis.ParseURL(cfg.RedisURL)
 		if err != nil {
@@ -74,18 +87,38 @@ func main() {
 			log.Fatalf("Redis: %v", err)
 		}
 		defer rdb.Close()
+		rdbCache = rdb
 		queue, lim, hub = ai.NewRedisQueue(rdb), httpapi.NewRedisLimiter(rdb, 20, time.Minute), notify.NewRedisHub(rdb)
 		log.Println("dùng Redis cho hàng đợi AI và rate limit")
 	} else {
 		log.Println("CẢNH BÁO: chưa đặt REDIS_URL, hàng đợi AI và rate limit chạy trong RAM (chỉ đúng với một instance).")
 	}
-	repo = notify.Repo{Repo: repo, Hub: hub} // thông báo mới được phát realtime
+	nrepo := notify.Repo{Repo: repo, Hub: hub} // thông báo mới được phát realtime
+	if cfg.PushEnabled {
+		nrepo.Push = &push.Pusher{Repo: repo, Sender: push.NewGuardedSender(push.Expo{AccessToken: cfg.ExpoToken})}
+		log.Println("bật thông báo đẩy qua Expo Push Service")
+	}
+	repo = nrepo
+	go store.RunPurge(appCtx, repo, 6*time.Hour) // C29: bản nháp 30 ngày, gợi ý AI 180 ngày, token hết hạn 7 ngày
 	runner := ai.NewRunner(appCtx, repo, client, queue, cfg.AIStepDelay, 4)
 
 	api := httpapi.New(cfg, repo, runner, up, lim)
 	api.SetHub(hub)
+	api.StartDBMonitor(appCtx) // CSDL hỏng thì API trả 503 thay vì danh sách rỗng (H4)
+	if objects != nil {
+		api.SetObjects(objects)
+	}
+	if cfg.ClamAVAddr != "" {
+		api.SetScanner(scan.ClamAV{Addr: cfg.ClamAVAddr})
+		log.Println("quét mã độc ảnh bằng ClamAV tại", cfg.ClamAVAddr)
+	} else {
+		log.Println("CẢNH BÁO: chưa đặt CLAMAV_ADDR, ảnh được kiểm tra loại và làm sạch nhưng không quét mã độc.")
+	}
+	if rdbCache != nil {
+		api.SetCache(httpapi.NewRedisCache(rdbCache))
+	}
 	if cfg.SMTPAddr != "" {
-		api.SetMailer(httpapi.SMTPMailer{Addr: cfg.SMTPAddr, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.SMTPFrom})
+		api.SetMailer(httpapi.NewGuardedMailer(httpapi.SMTPMailer{Addr: cfg.SMTPAddr, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.SMTPFrom}))
 	} else {
 		log.Println("CẢNH BÁO: chưa đặt SMTP_ADDR, email (đặt lại mật khẩu) chỉ được ghi vào log.")
 	}

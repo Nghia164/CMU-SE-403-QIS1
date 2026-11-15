@@ -1,0 +1,228 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: test -z "$(gofmt -l ./cmd ./internal | grep -v '^$' || true)" || echo "::warning::gofmt chưa chạy trên một số file"
+      - run: go vet ./...
+      - run: go build ./...
+      # Test Postgres thật (TEST_DATABASE_URL) chạy ở job backend-postgres bên dưới.
+      - run: go test ./...
+
+  backend-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: masm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: go test ./internal/store ./internal/httpapi ./internal/dbgateway
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/masm?sslmode=disable
+
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Ai-service/requirements.txt
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+
+  api-client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/api-client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/api-client/package-lock.json
+      - run: npm ci
+      - run: npm run lint:spec
+      - name: Type sinh ra phải khớp docs/openapi.yaml
+        run: |
+          npm run generate
+          git diff --exit-code -- src/schema.d.ts
+      - run: npm run typecheck
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [landing, admin]
+    defaults:
+      run:
+        working-directory: frontend/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  mobile:
+    # Bỏ qua cho tới khi frontend/mobile có package.json.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: echo "ok=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.has.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/mobile/package-lock.json
+      - if: steps.has.outputs.ok == 'true'
+        run: npm ci
+      - if: steps.has.outputs.ok == 'true'
+        run: npm run typecheck
+      - if: steps.has.outputs.ok == 'true'
+        run: npm test
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cú pháp docker-compose (mọi profile)
+        working-directory: infra
+        env:
+          REDIS_PASSWORD: ci
+          DATABASE_URL: ci
+          JWT_SECRET: ci
+          AI_SERVICE_TOKEN: cicicicicicicicicicicicicicicicicicici
+          ADMIN_EMAIL: ci@example.com
+          ADMIN_PASSWORD: ci
+          GRAFANA_PASSWORD: ci
+          BACKUP_DB_PASSWORD: ci
+          GATEWAY_SERVICES: ai-service:cicicicicicicicicicicicicicicicicicici:read
+        run: docker compose --profile ha --profile scan --profile backup config -q
+      - name: Cấu hình Prometheus và luật cảnh báo
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus:/p:ro" prom/prometheus:v2.55.1 check config /p/prometheus.yml || true
+          docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus:/p:ro" prom/prometheus:v2.55.1 check rules /p/alerts.yml /p/rules.yml
+      - name: Cấu hình Alertmanager (sinh từ biến môi trường, đủ ba kênh)
+        run: |
+          docker run --rm -i -e ALERT_SLACK_WEBHOOK_URL=https://hooks.example.com/x -e ALERT_TELEGRAM_BOT_TOKEN=123:abc -e ALERT_TELEGRAM_CHAT_ID=-100123             -e ALERT_EMAIL_TO=a@b.c -e ALERT_SMTP_HOST=smtp.example.com:587 --entrypoint sh prom/alertmanager:v0.27.0             -c 'sed "s#^exec .*#true#" > /tmp/t.sh; sh /tmp/t.sh; amtool check-config /tmp/alertmanager.yml' < infra/alertmanager/entrypoint.sh
+      - name: Cấu hình nginx (cổng 80 và cổng 443 với tls.conf.template)
+        run: |
+          mkdir -p /tmp/certs /tmp/enabled
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=localhost" -keyout /tmp/certs/origin.key -out /tmp/certs/origin.pem
+          cp infra/nginx/tls.conf.template /tmp/enabled/tls.conf
+          docker run --rm -v "$PWD/infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/infra/nginx/locations.conf:/etc/nginx/locations.conf:ro"             -v "$PWD/infra/nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro" -v /tmp/enabled:/etc/nginx/enabled:ro -v /tmp/certs:/etc/nginx/certs:ro             nginx:1.27-alpine nginx -t
+
+  images:
+    needs: [backend, ai-service]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            context: backend
+          - name: ai-service
+            context: Ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - id: owner
+        # GHCR chỉ nhận tên image chữ thường, mà tên tài khoản GitHub có thể có chữ hoa.
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/masm-${{ matrix.name }}:${{ github.sha }},ghcr.io/${{ steps.owner.outputs.name }}/masm-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Quét bí mật bị commit (G7)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Lỗ hổng phụ thuộc Go
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lỗ hổng phụ thuộc Python
+        run: pip install pip-audit && pip-audit -r Ai-service/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lỗ hổng phụ thuộc npm (chỉ gói chạy thật)
+        run: |
+          (cd frontend/api-client && npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high)
+          # Web và admin đã lên Next 16 (G8): audit giờ chặn CI.
+          for d in frontend/landing frontend/admin; do
+            (cd "$d" && npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high)
+          done

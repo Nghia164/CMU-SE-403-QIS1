@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"sort"
@@ -20,16 +21,29 @@ type Memory struct {
 	orders  map[string]Order
 	reports map[string]Report
 	jobs    map[string]AIJob
+	drafts  map[string]Draft
+	favs    map[string]map[string]time.Time
+	devices map[string]Device
+	reviews []Review
+	convs   map[string]Conversation
+	msgs    map[string][]Message
+	reads   map[string]time.Time
 	tokens  map[string]Token // key: kind + ":" + hash
 	notifs  []Notification
 	audits  []AuditLog
 	cats    []Category
+	carts     map[string][]string       // userID -> listing id theo thứ tự thêm
+	checkouts map[string]CheckoutResult // userID:key -> kết quả (idempotency)
+	usage     map[string]int            // userID|ngày -> số lượt AI đã dùng
+	limits    map[string]int            // scope (default hoặc userID) -> hạn mức/ngày
 }
 
 func NewMemory() *Memory {
 	return &Memory{
 		users: map[string]User{}, listing: map[string]Listing{}, orders: map[string]Order{},
 		reports: map[string]Report{}, jobs: map[string]AIJob{}, tokens: map[string]Token{},
+		carts: map[string][]string{}, checkouts: map[string]CheckoutResult{},
+		usage: map[string]int{}, limits: map[string]int{},
 		cats: []Category{
 			{"dien-tu", "Điện tử", "smartphone"}, {"xe", "Xe cộ", "bike"}, {"nha", "Nhà cửa", "sofa"},
 			{"thoi-trang", "Thời trang", "shirt"}, {"sach", "Sách", "book-open"}, {"khac", "Khác", "package"},
@@ -99,6 +113,8 @@ func (m *Memory) UpdateUser(u User) error {
 	return nil
 }
 
+func (m *Memory) Ping(context.Context) error { return nil }
+
 func (m *Memory) ListUsers() []User {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -115,7 +131,41 @@ func (m *Memory) ListUsers() []User {
 	return out
 }
 
-func (m *Memory) Categories() []Category { return m.cats }
+func (m *Memory) Categories() []Category {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return append([]Category(nil), m.cats...)
+}
+
+func (m *Memory) SaveCategory(c Category) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := range m.cats {
+		if m.cats[i].Value == c.Value {
+			m.cats[i] = c
+			return nil
+		}
+	}
+	m.cats = append(m.cats, c)
+	return nil
+}
+
+func (m *Memory) DeleteCategory(value string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, l := range m.listing {
+		if l.Category == value {
+			return ErrConflict
+		}
+	}
+	for i := range m.cats {
+		if m.cats[i].Value == value {
+			m.cats = append(m.cats[:i], m.cats[i+1:]...)
+			return nil
+		}
+	}
+	return ErrNotFound
+}
 
 func (m *Memory) CreateListing(l Listing) Listing {
 	m.mu.Lock()
@@ -156,10 +206,19 @@ func (m *Memory) ListListings(f ListFilter) []Listing {
 		if !visible {
 			continue
 		}
+		if f.SellerID != "" && l.SellerID != f.SellerID {
+			continue
+		}
 		if f.Category != "" && f.Category != "all" && l.Category != f.Category {
 			continue
 		}
 		if q != "" && !strings.Contains(Fold(l.Title+" "+l.Description), q) {
+			continue
+		}
+		if (f.PriceMin > 0 && l.Price < f.PriceMin) || (f.PriceMax > 0 && l.Price > f.PriceMax) {
+			continue
+		}
+		if f.Condition != "" && l.Condition != f.Condition {
 			continue
 		}
 		out = append(out, l)
@@ -317,13 +376,25 @@ func (m *Memory) AddAudit(a AuditLog) {
 	m.audits = append(m.audits, a)
 }
 
+func (m *Memory) AuditsByTarget(prefix string) []AuditLog {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var out []AuditLog
+	for i := len(m.audits) - 1; i >= 0; i-- {
+		if strings.HasPrefix(m.audits[i].Target, prefix) {
+			out = append(out, m.audits[i])
+		}
+	}
+	return out
+}
+
 func (m *Memory) Stats() Stats {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	s := Stats{Users: len(m.users)}
 	for _, l := range m.listing {
-		if l.Status == "pending_review" {
-			s.PendingListing++
+		if l.Status == "removed" {
+			s.RemovedListing++
 		}
 	}
 	for _, r := range m.reports {

@@ -1,0 +1,114 @@
+# Cảnh báo cơ bản (US-5.5, US-7.3). Xem ở Prometheus :9090/alerts hoặc Grafana > Alerting.
+# Gửi tin nhắn/email cần thêm Alertmanager; chưa cấu hình (xem docs/DEPLOYMENT.md mục Giám sát).
+groups:
+  - name: masm
+    rules:
+      - alert: BackendDown
+        expr: up{job="backend"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Backend không trả /metrics"
+          description: "Prometheus không scrape được backend trong 2 phút."
+
+      - alert: BackendDBDown
+        expr: masm_backend_db_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Backend không kết nối được CSDL"
+          description: "API đang trả 503 db_unavailable cho mọi yêu cầu (đăng nhập, tìm kiếm, đơn...). Kiểm tra Primary DB (Supabase)."
+
+      - alert: AIServiceDown
+        expr: up{job="ai-service"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "AI Service không trả /metrics"
+          description: "Gợi ý AI sẽ lỗi; người bán vẫn đăng tin thủ công được."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(masm_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(masm_http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Hơn 5% yêu cầu API trả lỗi 5xx"
+
+      - alert: HighLatency
+        expr: |
+          sum(rate(masm_http_request_seconds_sum{path!~"/api/v1/notifications/stream"}[5m]))
+            / clamp_min(sum(rate(masm_http_requests_total{path!~"/api/v1/notifications/stream"}[5m])), 1e-9) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Độ trễ trung bình API trên 1 giây"
+          description: "Mục tiêu QA-P1/QA-P2 chặt hơn; đây là ngưỡng báo động chung."
+
+      - alert: AIQueueBacklog
+        expr: masm_ai_queue_length > 100
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Hàng đợi job AI có trên 100 việc chờ"
+
+      - alert: AIJobFailureRate
+        expr: |
+          increase(masm_ai_jobs_total{status="failed"}[15m])
+            / clamp_min(sum(increase(masm_ai_jobs_total[15m])), 1) > 0.3
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Trên 30% job AI lỗi trong 15 phút"
+
+      - alert: AIServiceServerErrors
+        expr: |
+          sum(rate(masm_ai_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(masm_ai_requests_total[5m])), 1e-9) > 0.1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "AI Service trả lỗi 5xx trên 10% yêu cầu"
+
+      - alert: GatewayPrimaryDown
+        expr: masm_gateway_db_up{role="primary"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Gateway không nối được Primary DB"
+          description: "Ghi bị từ chối; đọc chuyển sang Backup DB nếu có."
+
+      # G9: ngắt mạch cuộc gọi ra ngoài (ai-service, smtp, expo-push, r2). Mở nghĩa là đang từ chối ngay, không chờ timeout.
+      - alert: CircuitBreakerOpen
+        expr: masm_circuit_open == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Ngắt mạch {{ $labels.name }} đang mở"
+          description: "Dịch vụ ngoài {{ $labels.name }} lỗi liên tiếp; backend từ chối gọi nó trong thời gian chờ."
+
+      # QA-A3: phần chợ sẵn sàng >= 99,5%. Cảnh báo sớm theo cửa sổ 1 giờ (ngân sách lỗi 0,5% cạn nhanh).
+      - alert: MarketplaceAvailabilityLow
+        expr: masm:marketplace_availability:ratio1h < 0.995
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Phần chợ sẵn sàng dưới 99,5% trong 1 giờ qua"
+          description: "Tỉ lệ yêu cầu không phải 5xx (trừ AI) thấp hơn mục tiêu QA-A3."
+
+      - alert: MarketplaceAvailabilityBudgetSpent
+        expr: masm:marketplace_availability:ratio7d < 0.995
+        for: 30m
+        labels: {severity: critical}
+        annotations:
+          summary: "Phần chợ sẵn sàng dưới 99,5% trong 7 ngày qua"
+
+      # Nginx hoặc đường vào hỏng mà backend vẫn chạy thì không có yêu cầu nào lỗi 5xx để đếm.
+      - alert: NoMarketplaceTraffic
+        expr: masm:marketplace_requests:rate5m == 0 or absent(masm:marketplace_requests:rate5m)
+        for: 30m
+        labels: {severity: info}
+        annotations:
+          summary: "Không có yêu cầu API nào trong 30 phút"
+          description: "Có thể chỉ là hệ thống vắng người dùng; nếu không, kiểm tra Nginx và Cloudflare."

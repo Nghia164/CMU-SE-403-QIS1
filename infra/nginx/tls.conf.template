@@ -1,0 +1,26 @@
+# Cổng 443 cho Nginx, dùng chứng chỉ Origin của Cloudflare (SSL/TLS: Full strict).
+# Cách bật:
+#   1. Cloudflare > SSL/TLS > Origin Server > Create Certificate (tên miền api.<tên-miền>), tải về.
+#   2. Lưu thành infra/nginx/certs/origin.pem (chứng chỉ) và infra/nginx/certs/origin.key (khóa riêng; KHÔNG commit, đã nằm trong .gitignore).
+#   3. cp infra/nginx/tls.conf.template infra/nginx/enabled/tls.conf
+#   4. docker compose up -d nginx
+# Tệp này chỉ được nạp khi nằm trong enabled/, nên không có chứng chỉ thì Nginx vẫn chạy bình thường ở cổng 80.
+server {
+  listen 443 ssl;
+  http2 on;
+
+  ssl_certificate     /etc/nginx/certs/origin.pem;
+  ssl_certificate_key /etc/nginx/certs/origin.key;
+  ssl_protocols       TLSv1.2 TLSv1.3;
+  ssl_session_cache   shared:SSL:10m;
+  ssl_session_timeout 1d;
+
+  # Tùy chọn (Authenticated Origin Pulls): chỉ nhận kết nối mang chứng chỉ khách của Cloudflare.
+  # Tải https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem vào certs/cloudflare-origin-pull-ca.pem,
+  # bật Authenticated Origin Pulls ở Cloudflare, rồi bỏ dấu # hai dòng dưới.
+  # ssl_client_certificate /etc/nginx/certs/cloudflare-origin-pull-ca.pem;
+  # ssl_verify_client on;
+
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  include /etc/nginx/locations.conf;
+}

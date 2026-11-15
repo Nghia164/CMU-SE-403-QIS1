@@ -1,0 +1,1751 @@
+openapi: 3.0.3
+info:
+  title: MASM Backend API
+  version: 0.2.0
+  description: |
+    API của Backend (Go + Gin), tiền tố `/api/v1`. Nguồn sự thật là `backend/internal/httpapi/server.go`;
+    khi thêm hoặc đổi endpoint phải cập nhật file này rồi chạy `npm run generate` trong `frontend/api-client`.
+
+    - Xác thực: `Authorization: Bearer <access token>`; làm mới bằng `/auth/refresh` (xoay vòng refresh token).
+    - Lỗi có dạng thống nhất `{ "error": { code, message, request_id } }`; header `X-Request-Id` có trong mọi phản hồi.
+    - Thanh toán là giả lập (không VNPay/MoMo, không hoàn tiền, không hủy đơn).
+    - AI chỉ đề xuất; người bán phải duyệt và gửi `confirmed: true` khi đăng.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+    description: Đăng ký, đăng nhập, phiên, điều khoản
+  - name: catalog
+    description: Danh mục và tin đăng công khai
+  - name: seller
+    description: Việc của người bán
+  - name: ai
+    description: Gợi ý AI bất đồng bộ
+  - name: cart
+    description: Giỏ hàng và thanh toán giả lập
+  - name: orders
+    description: Đơn hàng (đã thanh toán, đang giao, hoàn tất)
+  - name: social
+    description: "Hồ sơ, đánh giá, nhắn tin, yêu thích, thông báo, báo cáo"
+  - name: admin
+    description: Quản trị (chỉ vai trò admin)
+security:
+  - bearer: []
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      security: []
+      summary: Đăng ký (bắt buộc đồng ý điều khoản)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, terms_version, age_confirmed]
+              properties:
+                name: { type: string, maxLength: 60 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72 }
+                role: { type: string, enum: [buyer, seller], default: buyer }
+                terms_version: { type: string, description: Phải bằng phiên bản từ /legal/versions }
+                age_confirmed: { type: boolean, description: Người dùng xác nhận từ đủ 16 tuổi; bắt buộc true (lỗi age_required) }
+      responses:
+        '201': { $ref: '#/components/responses/AuthOK' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      summary: Đăng nhập (khóa tạm 15 phút sau nhiều lần sai)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOK' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      security: []
+      summary: Đổi refresh token lấy cặp token mới (dùng lại token cũ sẽ thu hồi mọi phiên)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOK' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Đăng xuất, thu hồi refresh token
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '204': { description: Đã đăng xuất }
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      security: []
+      summary: Gửi email đặt lại mật khẩu (luôn 202, không lộ email có tồn tại hay không)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202': { description: Đã nhận yêu cầu }
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Đặt lại mật khẩu bằng token trong email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, new_password]
+              properties:
+                token: { type: string }
+                new_password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '204': { description: Đã đổi mật khẩu }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /auth/change-password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      summary: Đổi mật khẩu (thu hồi các phiên cũ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOK' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /legal/versions:
+    get:
+      tags: [auth]
+      operationId: legalVersions
+      security: []
+      summary: Phiên bản Điều khoản và Quyền riêng tư đang hiệu lực
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  terms_version: { type: string }
+                  privacy_version: { type: string }
+  /me:
+    get:
+      tags: [auth]
+      operationId: me
+      summary: Tài khoản hiện tại
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/User'
+                  - type: object
+                    properties:
+                      terms_outdated: { type: boolean }
+    patch:
+      tags: [social]
+      operationId: updateMe
+      summary: Sửa hồ sơ của mình
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                phone: { type: string, description: '0xxxxxxxxx hoặc +84xxxxxxxxx; rỗng để xóa' }
+                address: { type: string, maxLength: 200 }
+                bio: { type: string, maxLength: 300 }
+                avatar_key: { type: string, description: Khóa ảnh lấy từ /uploads/presign }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [social]
+      operationId: deleteMe
+      summary: Xóa tài khoản của mình (ẩn danh hóa)
+      description: |
+        Cần nhập lại mật khẩu. Hồ sơ, giỏ, yêu thích, bản nháp, thông báo, thiết bị và phiên đăng nhập bị xóa; tên và thông tin nhận hàng
+        trên đơn, đánh giá, tin nhắn đã gửi bị ẩn danh; tin đang bán hoặc đang ẩn bị gỡ, ảnh bị xóa khỏi kho. Đơn và nhật ký quản trị được giữ.
+        Từ chối với 409 `open_orders` khi còn đơn đã thanh toán hoặc đang giao. Admin không tự xóa được (403).
+        Đây cũng là cách rút lại đồng ý với Điều khoản và Chính sách.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /me/export:
+    get:
+      tags: [social]
+      operationId: exportMe
+      summary: Tải bản sao dữ liệu cá nhân (JSON)
+      description: Hồ sơ, tin đăng, đơn, đánh giá đã viết và nhận, yêu thích, bản nháp, tin nhắn đã gửi, thông báo, thiết bị (không kèm token), mức dùng AI. Không gồm mật khẩu.
+      responses:
+        '200':
+          description: Tệp JSON (Content-Disposition attachment)
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Error' }
+  /me/terms-consent:
+    post:
+      tags: [auth]
+      operationId: termsConsent
+      summary: Đồng ý (lại) phiên bản điều khoản mới
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terms_version]
+              properties:
+                terms_version: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{id}/profile:
+    get:
+      tags: [social]
+      operationId: publicProfile
+      security: []
+      summary: Hồ sơ công khai (không có email, SĐT, địa chỉ)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicProfile' }
+        '404': { $ref: '#/components/responses/Error' }
+  /uploads/presign:
+    post:
+      tags: [seller]
+      operationId: presignUpload
+      summary: Xin URL tải ảnh lên R2 (JPG, PNG, WebP, tối đa 5 MB); mọi người đã đăng nhập
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, size]
+              properties:
+                content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                size: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Gửi PUT tới upload_url kèm đúng headers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { type: string }
+                  upload_url: { type: string }
+                  method: { type: string }
+                  headers: { type: object, additionalProperties: { type: string } }
+                  expires_in: { type: integer }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /uploads/complete:
+    post:
+      tags: [seller]
+      operationId: completeUpload
+      summary: Hoàn tất tải ảnh lên (kiểm tra, làm sạch, tạo ảnh thu nhỏ)
+      description: |
+        Gọi sau khi PUT ảnh lên `upload_url`. Backend đọc lại ảnh, quét mã độc (nếu cấu hình ClamAV), xác định loại theo nội dung thật,
+        từ chối ảnh quá lớn về điểm ảnh (tối đa 12.000 điểm ảnh mỗi cạnh và 40 megapixel), bỏ metadata của JPEG và PNG (gồm vị trí GPS) và áp dụng
+        hướng xoay EXIF, rồi tạo ảnh thu nhỏ JPEG cạnh dài 480 px tại `thumb_key`. WebP được kiểm tra nhưng giữ nguyên byte.
+        Ảnh không hợp lệ bị **xóa**. Gọi lại với ảnh đã xử lý trả kết quả cũ (`already_processed`). Khi đã cấu hình R2, `POST /ai/jobs` chỉ nhận ảnh đã qua bước này.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key: { type: string, description: Khóa ảnh từ /uploads/presign }
+      responses:
+        '200':
+          description: Ảnh đã được làm sạch
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { type: string }
+                  thumb_key: { type: string }
+                  content_type: { type: string }
+                  width: { type: integer }
+                  height: { type: integer }
+                  size: { type: integer }
+                  thumb_size: { type: integer }
+                  thumb_width: { type: integer }
+                  thumb_height: { type: integer }
+                  already_processed: { type: boolean }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /categories:
+    get:
+      tags: [catalog]
+      operationId: categories
+      summary: Danh sách danh mục
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+  /listings:
+    get:
+      tags: [catalog]
+      operationId: listListings
+      security: []
+      summary: Tìm tin (không phân biệt dấu). Không truyền `page` thì trả toàn bộ.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: cat, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, price_asc, price_desc] } }
+        - { name: price_min, in: query, schema: { type: integer, format: int64, minimum: 0 }, description: Giá thấp nhất (VND) }
+        - { name: price_max, in: query, schema: { type: integer, format: int64, minimum: 0 }, description: Giá cao nhất (VND) }
+        - { name: condition, in: query, schema: { $ref: '#/components/schemas/Condition' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 60, default: 24 } }
+      responses:
+        '200':
+          description: OK. Phản hồi được cache tối đa 30 giây và mất hiệu lực khi tin đổi; header `X-Cache` là `HIT` hoặc `MISS`
+          headers:
+            X-Cache: { schema: { type: string, enum: [HIT, MISS] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+    post:
+      tags: [seller]
+      operationId: createListing
+      summary: Đăng tin (hiển thị ngay, Admin không duyệt trước)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateListing' }
+      responses:
+        '201': { $ref: '#/components/responses/ListingOK' }
+        '422': { $ref: '#/components/responses/Error' }
+  /listings/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [catalog]
+      operationId: getListing
+      summary: Chi tiết tin (chỉ tin đang bán hoặc đã bán)
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [seller]
+      operationId: updateMyListing
+      summary: Sửa tin của mình (chỉ khi đang đăng hoặc đang ẩn)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 5, maxLength: 120 }
+                description: { type: string, maxLength: 2000 }
+                price: { type: integer, format: int64 }
+                condition: { $ref: '#/components/schemas/Condition' }
+                location: { type: string }
+                hashtags: { type: array, maxItems: 10, items: { type: string } }
+                image_keys: { type: array, maxItems: 5, items: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [seller]
+      operationId: withdrawMyListing
+      summary: Người bán gỡ tin (chặn khi đã bán)
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '409': { $ref: '#/components/responses/Error' }
+  /listings/{id}/similar:
+    get:
+      tags: [catalog]
+      operationId: similarListings
+      summary: Sản phẩm tương tự
+      security: []
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ListingList' }
+        '404': { $ref: '#/components/responses/Error' }
+  /listings/{id}/hide:
+    post:
+      tags: [seller]
+      operationId: hideMyListing
+      summary: Ẩn tin của mình
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '409': { $ref: '#/components/responses/Error' }
+  /listings/{id}/unhide:
+    post:
+      tags: [seller]
+      operationId: unhideMyListing
+      summary: Hiện lại tin đã ẩn
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '409': { $ref: '#/components/responses/Error' }
+  /listings/{id}/history:
+    get:
+      tags: [seller]
+      operationId: listingHistory
+      summary: Lịch sử sửa, ẩn, gỡ
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        action: { type: string }
+                        detail: { type: string }
+                        at: { type: string, format: date-time }
+  /listings/{id}/suggestions:
+    get:
+      tags: [seller]
+      operationId: listingSuggestions
+      summary: Các gợi ý AI đã dùng cho tin này, kèm bản đã đăng
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        job_id: { type: string }
+                        created_at: { type: string, format: date-time }
+                        result: { $ref: '#/components/schemas/AIResult' }
+                  published: { $ref: '#/components/schemas/Listing' }
+  /me/listings:
+    get:
+      tags: [seller]
+      operationId: myListings
+      summary: Tin của tôi ở mọi trạng thái
+      parameters:
+        - { name: status, in: query, schema: { type: string, default: all } }
+      responses:
+        '200': { $ref: '#/components/responses/ListingList' }
+  /drafts:
+    get:
+      tags: [seller]
+      operationId: listDrafts
+      summary: Danh sách bản nháp
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Draft' } }
+    post:
+      tags: [seller]
+      operationId: createDraft
+      summary: Tạo bản nháp của wizard
+      requestBody: { $ref: '#/components/requestBodies/Draft' }
+      responses:
+        '201': { $ref: '#/components/responses/DraftOK' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /drafts/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [seller]
+      operationId: getDraft
+      summary: Khôi phục bản nháp
+      responses:
+        '200': { $ref: '#/components/responses/DraftOK' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [seller]
+      operationId: saveDraft
+      summary: Ghi đè bản nháp
+      requestBody: { $ref: '#/components/requestBodies/Draft' }
+      responses:
+        '200': { $ref: '#/components/responses/DraftOK' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [seller]
+      operationId: deleteDraft
+      summary: Xóa bản nháp
+      responses:
+        '204': { description: Đã xóa }
+  /ai/jobs:
+    post:
+      tags: [ai]
+      operationId: createAIJob
+      summary: Tạo job gợi ý (trừ 1 lượt hạn mức). Trả ngay job_id, client hỏi tiến độ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_keys]
+              properties:
+                image_keys: { type: array, minItems: 1, maxItems: 5, items: { type: string } }
+                hint: { type: string, description: Tên hoặc model người bán sửa lại để tính lại giá }
+                category: { type: string }
+                condition: { type: string }
+      responses:
+        '202':
+          description: Đã nhận
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id: { type: string }
+                  status: { type: string }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429':
+          description: Hết lượt hôm nay; vẫn đăng thủ công được
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { $ref: '#/components/schemas/Error' }
+                  limit: { type: integer }
+                  resets_at: { type: string, format: date-time }
+        '503': { $ref: '#/components/responses/Error' }
+  /ai/jobs/{id}:
+    get:
+      tags: [ai]
+      operationId: getAIJob
+      summary: Trạng thái và tiến độ từng bước
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AIJob' }
+        '404': { $ref: '#/components/responses/Error' }
+  /ai/regenerate:
+    post:
+      tags: [ai]
+      operationId: regenerateContent
+      summary: Tạo lại chỉ phần nội dung (không trừ lượt)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product]
+              properties:
+                product: { $ref: '#/components/schemas/AIProduct' }
+                price_optimal: { type: integer, format: int64 }
+                variant: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  titles: { type: array, items: { type: string } }
+                  descriptions: { type: array, items: { type: string } }
+                  hashtags: { type: array, items: { type: string } }
+                  post_time: { type: string }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /me/ai-quota:
+    get:
+      tags: [ai]
+      operationId: myAIQuota
+      summary: Lượt gợi ý AI còn lại hôm nay
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  used: { type: integer }
+                  limit: { type: integer }
+                  remaining: { type: integer }
+                  resets_at: { type: string, format: date-time }
+  /cart:
+    get:
+      tags: [cart]
+      operationId: getCart
+      summary: Xem giỏ hàng
+      responses:
+        '200': { $ref: '#/components/responses/CartOK' }
+  /cart/items:
+    post:
+      tags: [cart]
+      operationId: addToCart
+      summary: Thêm tin vào giỏ (không giữ hàng)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [listing_id]
+              properties:
+                listing_id: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/CartOK' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /cart/items/{listing_id}:
+    delete:
+      tags: [cart]
+      operationId: removeFromCart
+      summary: Bỏ tin khỏi giỏ
+      parameters: [{ $ref: '#/components/parameters/ListingId' }]
+      responses:
+        '200': { $ref: '#/components/responses/CartOK' }
+  /cart/checkout:
+    post:
+      tags: [cart]
+      operationId: checkout
+      summary: Thanh toán giả lập; mỗi tin còn bán một đơn, đơn bắt đầu ở `paid`
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string, maxLength: 100 }
+          description: Gửi lại cùng khóa trả kết quả cũ (replayed=true), không tạo đơn thứ hai
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receiver_name, phone, address]
+              properties:
+                receiver_name: { type: string }
+                phone: { type: string }
+                address: { type: string }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  skipped:
+                    type: array
+                    description: Tin đã bán hoặc gỡ giữa lúc thêm vào giỏ và lúc thanh toán
+                    items:
+                      type: object
+                      properties:
+                        listing_id: { type: string }
+                        title: { type: string }
+                  replayed: { type: boolean }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+  /orders:
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: Đơn của tôi (cả mua và bán)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  total: { type: integer }
+  /orders/{id}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Chi tiết đơn (người mua hoặc người bán của đơn)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/OrderOK' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orders/{id}/ship:
+    post:
+      tags: [orders]
+      operationId: shipOrder
+      summary: Người bán chuyển đơn sang đang giao
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/OrderOK' }
+        '409': { $ref: '#/components/responses/Error' }
+  /orders/{id}/confirm-received:
+    post:
+      tags: [orders]
+      operationId: confirmReceived
+      summary: Người mua xác nhận đã nhận hàng, đơn hoàn tất
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/OrderOK' }
+        '409': { $ref: '#/components/responses/Error' }
+  /orders/{id}/review:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [social]
+      operationId: orderReview
+      summary: Đánh giá của đơn
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [social]
+      operationId: createReview
+      summary: Đánh giá người bán (đơn hoàn tất, một lần mỗi đơn)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /conversations:
+    get:
+      tags: [social]
+      operationId: listConversations
+      summary: Danh sách hội thoại kèm số chưa đọc
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ConversationView' } }
+    post:
+      tags: [social]
+      operationId: openConversation
+      summary: Mở (hoặc lấy) hội thoại của cặp (tin, người mua)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [listing_id]
+              properties:
+                listing_id: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /conversations/{id}/messages:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [social]
+      operationId: conversationMessages
+      summary: Tin nhắn (đồng thời đánh dấu đã đọc cho người xem)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation: { $ref: '#/components/schemas/Conversation' }
+                  items: { type: array, items: { $ref: '#/components/schemas/Message' } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [social]
+      operationId: sendMessage
+      summary: Gửi tin nhắn (tối đa 30 tin mỗi phút)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /favorites:
+    get:
+      tags: [social]
+      operationId: listFavorites
+      summary: Tin đã bán hoặc gỡ vẫn có trong danh sách; client đánh dấu "không còn khả dụng"
+      responses:
+        '200': { $ref: '#/components/responses/ListingList' }
+  /favorites/{listing_id}:
+    parameters: [{ $ref: '#/components/parameters/ListingId' }]
+    put:
+      tags: [social]
+      operationId: addFavorite
+      summary: Thêm vào yêu thích
+      responses:
+        '204': { description: Đã thêm }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [social]
+      operationId: removeFavorite
+      summary: Bỏ yêu thích
+      responses:
+        '204': { description: Đã bỏ }
+  /notifications:
+    get:
+      tags: [social]
+      operationId: listNotifications
+      summary: Thông báo gần đây
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  unread: { type: integer }
+  /notifications/stream:
+    get:
+      tags: [social]
+      operationId: streamNotifications
+      summary: Luồng SSE thông báo thời gian thực. Client dùng fetch streaming có header Authorization (EventSource không gửi được header), không đi qua openapi-fetch
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '501': { $ref: '#/components/responses/Error' }
+  /notifications/read-all:
+    post:
+      tags: [social]
+      operationId: readAllNotifications
+      summary: Đánh dấu đã đọc tất cả
+      responses:
+        '204': { description: OK }
+  /notifications/{id}/read:
+    post:
+      tags: [social]
+      operationId: readNotification
+      summary: Đánh dấu một thông báo đã đọc
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: OK }
+        '404': { $ref: '#/components/responses/Error' }
+  /me/devices:
+    put:
+      tags: [social]
+      operationId: registerDevice
+      summary: Đăng ký thiết bị nhận thông báo đẩy (app di động). Gọi lại với cùng token là an toàn; token đang thuộc người khác được chuyển sang người gọi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string, description: 'Expo push token, dạng ExponentPushToken[...]' }
+                platform: { type: string, enum: [android, ios] }
+      responses:
+        '204': { description: Đã lưu }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [social]
+      operationId: unregisterDevice
+      summary: Bỏ thiết bị khỏi thông báo đẩy (gọi khi đăng xuất). Chỉ gỡ được token của chính mình
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '204': { description: Đã gỡ }
+        '422': { $ref: '#/components/responses/Error' }
+  /reports:
+    post:
+      tags: [social]
+      operationId: createReport
+      summary: Báo cáo tin hoặc người dùng (409 nếu đã báo cáo và còn đang xử lý)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id, reason]
+              properties:
+                target_type: { type: string, enum: [listing, user] }
+                target_id: { type: string }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/stats:
+    get:
+      tags: [admin]
+      operationId: adminStats
+      summary: Tổng quan hệ thống
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: { type: integer }
+                  removed_listings: { type: integer }
+                  open_reports: { type: integer }
+                  revenue: { type: integer, format: int64 }
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: adminUsers
+      summary: Danh sách tài khoản
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/User' } }
+  /admin/users/{id}/lock:
+    post:
+      tags: [admin]
+      operationId: adminLockUser
+      summary: Khóa tài khoản kèm lý do (ghi vào nhật ký quản trị)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        '200': { $ref: '#/components/responses/UserOK' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/unlock:
+    post:
+      tags: [admin]
+      operationId: adminUnlockUser
+      summary: Mở khóa tài khoản
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/UserOK' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/listings:
+    get:
+      tags: [admin]
+      operationId: adminListings
+      summary: Danh sách tin mọi trạng thái
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, default: all } }
+      responses:
+        '200': { $ref: '#/components/responses/ListingList' }
+  /admin/listings/{id}/takedown:
+    post:
+      tags: [admin]
+      operationId: adminTakedown
+      summary: Gỡ tin vi phạm kèm lý do (thông báo cho người bán)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/listings/{id}/restore:
+    post:
+      tags: [admin]
+      operationId: adminRestore
+      summary: Khôi phục tin đã gỡ
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ListingOK' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/listings/{id}/ai:
+    get:
+      tags: [admin]
+      operationId: adminListingAI
+      summary: Bản AI gợi ý và bản người bán đã đăng
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  published: { $ref: '#/components/schemas/Listing' }
+                  ai_jobs: { type: array, items: { $ref: '#/components/schemas/AIJob' } }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/reports:
+    get:
+      tags: [admin]
+      operationId: adminReports
+      summary: Hàng đợi báo cáo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Report' } }
+  /admin/reports/{id}/resolve:
+    post:
+      tags: [admin]
+      operationId: adminResolveReport
+      summary: Xử lý báo cáo
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [remove, warn, lock, ignore] }
+                note: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/orders:
+    get:
+      tags: [admin]
+      operationId: adminOrders
+      summary: Mọi đơn hàng
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+  /admin/reviews:
+    get:
+      tags: [admin]
+      operationId: adminReviews
+      summary: Mọi đánh giá, kể cả đã ẩn (lọc theo người bán bằng seller_id)
+      parameters:
+        - { name: seller_id, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Review' } }
+  /admin/reviews/{id}/hide:
+    post:
+      tags: [admin]
+      operationId: adminHideReview
+      summary: Ẩn đánh giá vi phạm
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Đã ẩn }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/reviews/{id}/unhide:
+    post:
+      tags: [admin]
+      operationId: adminUnhideReview
+      summary: Hiện lại đánh giá
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Đã hiện lại }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/audit-logs:
+    get:
+      tags: [admin]
+      operationId: adminAuditLogs
+      summary: Nhật ký quản trị chỉ-ghi-thêm, mới nhất trước
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AuditLog' } }
+  /admin/categories:
+    post:
+      tags: [admin]
+      operationId: adminCreateCategory
+      summary: Thêm danh mục
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Category' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/categories/{value}:
+    parameters: [{ name: value, in: path, required: true, schema: { type: string } }]
+    put:
+      tags: [admin]
+      operationId: adminUpdateCategory
+      summary: Sửa tên và biểu tượng danh mục (mã không đổi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: { type: string, minLength: 2, maxLength: 40 }
+                icon: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [admin]
+      operationId: adminDeleteCategory
+      summary: Xóa danh mục (409 nếu còn tin dùng, hoặc là danh mục mặc định "khac")
+      responses:
+        '204': { description: Đã xóa }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/ai-stats:
+    get:
+      tags: [admin]
+      operationId: adminAIStats
+      summary: Thống kê chất lượng AI
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AIStats' }
+  /admin/ai-quality:
+    get:
+      tags: [admin]
+      operationId: adminAIQuality
+      summary: Chất lượng giá AI so với giá niêm yết và giá bán thực (thêm ?format=csv để xuất từng ca)
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] } }
+      responses:
+        '200':
+          description: JSON tóm tắt, hoặc CSV khi format=csv
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AIQuality' }
+            text/csv:
+              schema: { type: string }
+  /admin/ai-quota:
+    get:
+      tags: [admin]
+      operationId: adminAIQuota
+      summary: Mức dùng và hạn mức AI hôm nay
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  default_limit: { type: integer }
+                  used_today: { type: integer }
+                  items: { type: array, items: { $ref: '#/components/schemas/AIQuotaRow' } }
+    put:
+      tags: [admin]
+      operationId: adminSetAIQuota
+      summary: Đặt hạn mức mặc định (user_id rỗng) hoặc hạn mức riêng
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limit]
+              properties:
+                user_id: { type: string }
+                limit: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/ai-quota/{user_id}:
+    delete:
+      tags: [admin]
+      operationId: adminClearAIQuota
+      summary: Xóa hạn mức riêng, quay về mặc định
+      parameters: [{ name: user_id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: OK }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    ListingId: { name: listing_id, in: path, required: true, schema: { type: string } }
+  requestBodies:
+    Draft:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              job_id: { type: string }
+              image_keys: { type: array, maxItems: 5, items: { type: string } }
+              ai: { type: object, description: Bản AI gợi ý (giữ nguyên để đối chiếu) }
+              form: { type: object, description: Bản người bán đang sửa }
+  responses:
+    Error:
+      description: Lỗi
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    AuthOK:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResponse' }
+    UserOK:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/User' }
+    ListingOK:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Listing' }
+    ListingList:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              items: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+    OrderOK:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Order' }
+    DraftOK:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Draft' }
+    CartOK:
+      description: Giỏ hàng; mục không còn khả dụng có available=false
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Cart' }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string, description: "Tiếng Việt, hiển thị được cho người dùng" }
+        request_id: { type: string }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { $ref: '#/components/schemas/Error' }
+    AuthResponse:
+      type: object
+      required: [token, refresh_token, user]
+      properties:
+        token: { type: string }
+        refresh_token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+        terms_outdated: { type: boolean }
+    Condition: { type: string, enum: [Mới, Như mới, Tốt, Khá, Cũ] }
+    User:
+      type: object
+      required: [id, name, email, role, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [admin, seller, buyer] }
+        status: { type: string, enum: [active, locked, pending, deleted] }
+        created_at: { type: string, format: date-time }
+        terms_version: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        bio: { type: string }
+        avatar_key: { type: string }
+        listing_count: { type: integer }
+    PublicProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        bio: { type: string }
+        avatar_key: { type: string }
+        joined_at: { type: string, format: date-time }
+        listings: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+        rating:
+          type: object
+          properties:
+            average: { type: number }
+            count: { type: integer }
+        reviews: { type: array, items: { $ref: '#/components/schemas/Review' } }
+    Category:
+      type: object
+      required: [value, label, icon]
+      properties:
+        value: { type: string }
+        label: { type: string }
+        icon: { type: string }
+    Listing:
+      type: object
+      required: [id, title, price, condition, category, seller_id, status]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        price: { type: integer, format: int64, description: VND }
+        original_price: { type: integer, format: int64 }
+        condition: { $ref: '#/components/schemas/Condition' }
+        location: { type: string }
+        category: { type: string }
+        icon: { type: string }
+        hashtags: { type: array, items: { type: string } }
+        seller_id: { type: string }
+        seller_name: { type: string }
+        status:
+          type: string
+          enum: [draft, active, sold, hidden, removed, pending_review, rejected]
+          description: pending_review và rejected chỉ còn trong dữ liệu cũ
+        ai_generated: { type: boolean }
+        created_at: { type: string, format: date-time }
+        image_keys: { type: array, maxItems: 5, items: { type: string }, description: "Khóa object R2; ảnh đầu là ảnh đại diện" }
+        images:
+          type: array
+          description: URL dựng từ image_keys; rỗng nếu máy chủ chưa đặt MEDIA_BASE_URL
+          items: { $ref: '#/components/schemas/ListingImage' }
+    ListingImage:
+      type: object
+      properties:
+        url: { type: string }
+        thumb_url: { type: string }
+    CreateListing:
+      type: object
+      required: [title, price, condition, category, confirmed]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        price: { type: integer, format: int64 }
+        original_price: { type: integer, format: int64 }
+        condition: { $ref: '#/components/schemas/Condition' }
+        location: { type: string }
+        category: { type: string }
+        hashtags: { type: array, maxItems: 10, items: { type: string } }
+        ai_generated: { type: boolean }
+        job_id: { type: string, description: "Job AI đã gợi ý, để lưu lịch sử gợi ý" }
+        image_keys: { type: array, maxItems: 5, items: { type: string }, description: Ảnh đã qua /uploads/complete của chính người đăng }
+        confirmed: { type: boolean, description: Người bán đã tick xác nhận xem lại nội dung; bắt buộc true }
+    Draft:
+      type: object
+      properties:
+        id: { type: string }
+        job_id: { type: string }
+        image_keys: { type: array, items: { type: string } }
+        ai: { type: object }
+        form: { type: object }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AIStep:
+      type: object
+      properties:
+        label: { type: string }
+        status: { type: string, enum: [pending, running, done, error] }
+        detail: { type: string }
+    AIProduct:
+      type: object
+      properties:
+        name: { type: string }
+        category: { type: string }
+        brand: { type: string }
+        model: { type: string }
+        wear: { type: string }
+        confidence: { type: integer }
+    PriceSource:
+      type: object
+      properties:
+        source: { type: string }
+        title: { type: string }
+        price: { type: integer, format: int64 }
+        condition: { type: string }
+    AIResult:
+      type: object
+      properties:
+        titles: { type: array, items: { type: string } }
+        descriptions: { type: array, items: { type: string } }
+        hashtags: { type: array, items: { type: string } }
+        price_quick: { type: integer, format: int64 }
+        price_optimal: { type: integer, format: int64 }
+        confidence: { type: integer }
+        basis: { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/PriceSource' } }
+        product: { $ref: '#/components/schemas/AIProduct' }
+        post_time: { type: string }
+        warnings: { type: array, items: { type: string } }
+    AIJob:
+      type: object
+      required: [job_id, status, progress, steps]
+      properties:
+        job_id: { type: string }
+        status: { type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        steps: { type: array, items: { $ref: '#/components/schemas/AIStep' } }
+        result: { $ref: '#/components/schemas/AIResult' }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+    AIStats:
+      type: object
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        success_rate: { type: number }
+        avg_confidence: { type: number }
+        ai_listings: { type: integer }
+    ErrStats:
+      type: object
+      description: Sai số có dấu = (giá AI - giá chuẩn) / giá chuẩn; dương nghĩa là AI cao hơn
+      properties:
+        n: { type: integer }
+        mape: { type: number }
+        mdape: { type: number }
+        bias: { type: number }
+        within_10: { type: number }
+        within_20: { type: number }
+    AIQuality:
+      type: object
+      properties:
+        ai_listings: { type: integer, description: Số tin có dùng gợi ý AI }
+        with_price: { type: integer, description: Số tin mà AI có đề xuất giá }
+        price_coverage: { type: number }
+        sold: { type: integer }
+        adoption: { $ref: '#/components/schemas/ErrStats', description: Giá niêm yết so với giá tối ưu AI }
+        adoption_within_5: { type: number }
+        accuracy: { $ref: '#/components/schemas/ErrStats', description: Giá tối ưu AI so với giá bán thực }
+        calibration:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              stats: { $ref: '#/components/schemas/ErrStats' }
+        note: { type: string }
+    AIQuotaRow:
+      type: object
+      properties:
+        user_id: { type: string }
+        name: { type: string }
+        used: { type: integer }
+        limit: { type: integer }
+        custom: { type: boolean }
+    Cart:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              listing: { $ref: '#/components/schemas/Listing' }
+              available: { type: boolean }
+              reason: { type: string }
+        total: { type: integer, format: int64 }
+    Order:
+      type: object
+      required: [id, listing_id, buyer_id, seller_id, amount, status]
+      properties:
+        id: { type: string }
+        listing_id: { type: string }
+        listing_title: { type: string }
+        buyer_id: { type: string }
+        seller_id: { type: string }
+        amount: { type: integer, format: int64 }
+        method: { type: string, description: 'Luôn là "demo" với đơn mới' }
+        status: { type: string, enum: [paid, shipping, delivered] }
+        receiver_name: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        events: { type: object, additionalProperties: { type: string, format: date-time } }
+        payment_ref: { type: string }
+        created_at: { type: string, format: date-time }
+    Review:
+      type: object
+      properties:
+        id: { type: string }
+        order_id: { type: string }
+        seller_id: { type: string }
+        buyer_name: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        hidden: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Conversation:
+      type: object
+      properties:
+        id: { type: string }
+        listing_id: { type: string }
+        listing_title: { type: string }
+        buyer_id: { type: string }
+        seller_id: { type: string }
+        last_message: { type: string }
+        updated_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    ConversationView:
+      allOf:
+        - $ref: '#/components/schemas/Conversation'
+        - type: object
+          properties:
+            unread: { type: integer }
+    Message:
+      type: object
+      properties:
+        id: { type: string }
+        conversation_id: { type: string }
+        sender_id: { type: string }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        kind:
+          type: string
+          description: 'ai_done, order_paid, order_shipped, order_delivered, message, review_received, listing_removed, listing_restored, ...'
+        title: { type: string }
+        body: { type: string }
+        link: { type: string }
+        read: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Report:
+      type: object
+      properties:
+        id: { type: string }
+        target_type: { type: string, enum: [listing, user] }
+        target_id: { type: string }
+        target_title: { type: string }
+        reason: { type: string }
+        reporter_id: { type: string }
+        status: { type: string, enum: [new, progress, done] }
+        action: { type: string }
+        note: { type: string }
+        count: { type: integer }
+        created_at: { type: string, format: date-time }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: string }
+        actor_id: { type: string }
+        action: { type: string }
+        target: { type: string }
+        created_at: { type: string, format: date-time }

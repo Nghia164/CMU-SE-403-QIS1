@@ -1,0 +1,24 @@
+{
+  "name": "@masm/api-client",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Client TypeScript dùng chung cho web, admin, mobile; type sinh từ docs/openapi.yaml",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "generate": "openapi-typescript ../../docs/openapi.yaml -o src/schema.d.ts",
+    "lint:spec": "redocly lint --config redocly.yaml ../../docs/openapi.yaml",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types test/*.test.ts"
+  },
+  "devDependencies": {
+    "@redocly/cli": "1.25.11",
+    "@types/node": "^22.9.0",
+    "openapi-typescript": "7.4.4",
+    "typescript": "5.6.3"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.4"
+  }
+}

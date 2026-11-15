@@ -1,0 +1,27 @@
+id,category,name,brand,model,condition,actual_price,listing_price,source
+ref-001,dien-tu,iphone 12,,,Tốt,9500000,,leave_one_out_from_reference
+ref-002,dien-tu,iphone 12,,,Khá,8500000,,leave_one_out_from_reference
+ref-003,dien-tu,iphone 11,,,Tốt,7000000,,leave_one_out_from_reference
+ref-004,dien-tu,iphone 13,,,Tốt,12500000,,leave_one_out_from_reference
+ref-005,dien-tu,samsung galaxy s21,,,Tốt,7500000,,leave_one_out_from_reference
+ref-006,dien-tu,laptop dell,,,Tốt,9000000,,leave_one_out_from_reference
+ref-007,dien-tu,macbook air,,,Tốt,15000000,,leave_one_out_from_reference
+ref-008,dien-tu,macbook pro,,,Tốt,22000000,,leave_one_out_from_reference
+ref-009,dien-tu,tai nghe,,,Tốt,800000,,leave_one_out_from_reference
+ref-010,dien-tu,ipad,,,Tốt,6500000,,leave_one_out_from_reference
+ref-011,dien-tu,máy ảnh,,,Tốt,8000000,,leave_one_out_from_reference
+ref-012,xe,wave,,,Tốt,9500000,,leave_one_out_from_reference
+ref-013,xe,vision,,,Tốt,22000000,,leave_one_out_from_reference
+ref-014,xe,exciter,,,Tốt,28000000,,leave_one_out_from_reference
+ref-015,xe,xe đạp,,,Tốt,1800000,,leave_one_out_from_reference
+ref-016,xe,sh,,,Tốt,60000000,,leave_one_out_from_reference
+ref-017,nha,ghế sofa,,,Tốt,2500000,,leave_one_out_from_reference
+ref-018,nha,tủ lạnh,,,Tốt,3500000,,leave_one_out_from_reference
+ref-019,nha,máy giặt,,,Tốt,3000000,,leave_one_out_from_reference
+ref-020,nha,bàn,,,Tốt,700000,,leave_one_out_from_reference
+ref-021,thoi-trang,giày,,,Tốt,600000,,leave_one_out_from_reference
+ref-022,thoi-trang,áo khoác,,,Tốt,350000,,leave_one_out_from_reference
+ref-023,thoi-trang,túi,,,Tốt,900000,,leave_one_out_from_reference
+ref-024,thoi-trang,đồng hồ,,,Tốt,1500000,,leave_one_out_from_reference
+ref-025,sach,sách,,,Tốt,60000,,leave_one_out_from_reference
+ref-026,sach,giáo trình,,,Tốt,90000,,leave_one_out_from_reference

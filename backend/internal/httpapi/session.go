@@ -63,7 +63,7 @@ func (s *Server) session(u store.User) (authResp, error) {
 	if err != nil {
 		return authResp{}, err
 	}
-	return authResp{Token: tok, RefreshToken: rt, User: u}, nil
+	return authResp{Token: tok, RefreshToken: rt, User: u, TermsOutdated: u.TermsVersion != store.CurrentTermsVersion}, nil
 }
 
 func validPassword(p string) bool { return len(p) >= 8 && len(p) <= 72 }

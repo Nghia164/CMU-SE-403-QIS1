@@ -51,3 +51,18 @@ body { margin: 0; background: var(--bg-app); color: var(--text-body); font-famil
 }
 @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+/* ---------- Đăng nhập, bộ lọc, khối AI, giám sát ---------- */
+.login-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.login-card { width: min(420px, 100%); }
+.login-title { margin: 0; font: var(--type-h3); color: var(--text-strong); }
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.grow { flex: 1; min-width: 0; }
+.sec-title { margin: 0; font: var(--type-h3); color: var(--text-strong); }
+.graf { display: flex; align-items: center; gap: 12px; grid-column: span 2; }
+.field-error { margin: 0; color: var(--danger-text); font: var(--type-body-sm); }
+.menu-btn, .nav-item { min-height: 44px; }
+@media (max-width: 1100px) { .graf { grid-column: span 2; } }
+@media (max-width: 520px) { .graf { grid-column: auto; flex-wrap: wrap; } }
+.sel { min-height: 44px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-body); font: var(--type-body); }
+.sel:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

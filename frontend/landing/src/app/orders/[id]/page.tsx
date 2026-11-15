@@ -4,10 +4,11 @@ import { OrderDetail } from '@/components/OrderViews';
 
 export const metadata: Metadata = { title: 'Chi tiết đơn hàng' };
 
-export default function OrderPage({ params }: { params: { id: string } }) {
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <Suspense fallback={null}>
-      <OrderDetail id={params.id} />
+      <OrderDetail id={id} />
     </Suspense>
   );
 }

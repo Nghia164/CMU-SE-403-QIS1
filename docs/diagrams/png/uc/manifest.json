@@ -1,0 +1,542 @@
+[
+ {
+  "file": "UC01-dang-ky.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC01-dang-ky_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC01-dang-ky.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC01-dang-ky_sequence.png",
+  "w": 859,
+  "h": 916,
+  "cells": 31
+ },
+ {
+  "file": "UC02-dang-nhap.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC02-dang-nhap_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 29
+ },
+ {
+  "file": "UC02-dang-nhap.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC02-dang-nhap_sequence.png",
+  "w": 1053,
+  "h": 1042,
+  "cells": 36
+ },
+ {
+  "file": "UC03-dang-xuat.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC03-dang-xuat_activity.png",
+  "w": 929,
+  "h": 1013,
+  "cells": 28
+ },
+ {
+  "file": "UC03-dang-xuat.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC03-dang-xuat_sequence.png",
+  "w": 853,
+  "h": 808,
+  "cells": 27
+ },
+ {
+  "file": "UC04-tai-anh-yeu-cau-goi-y.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC04-tai-anh-yeu-cau-goi-y_activity.png",
+  "w": 1369,
+  "h": 1205,
+  "cells": 42
+ },
+ {
+  "file": "UC04-tai-anh-yeu-cau-goi-y.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC04-tai-anh-yeu-cau-goi-y_sequence.png",
+  "w": 1259,
+  "h": 1308,
+  "cells": 46
+ },
+ {
+  "file": "UC05-nhan-dien-san-pham.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC05-nhan-dien-san-pham_activity.png",
+  "w": 1369,
+  "h": 1205,
+  "cells": 38
+ },
+ {
+  "file": "UC05-nhan-dien-san-pham.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC05-nhan-dien-san-pham_sequence.png",
+  "w": 1053,
+  "h": 906,
+  "cells": 33
+ },
+ {
+  "file": "UC06-thu-thap-gia.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC06-thu-thap-gia_activity.png",
+  "w": 1369,
+  "h": 1013,
+  "cells": 32
+ },
+ {
+  "file": "UC06-thu-thap-gia.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC06-thu-thap-gia_sequence.png",
+  "w": 859,
+  "h": 878,
+  "cells": 30
+ },
+ {
+  "file": "UC07-de-xuat-khoang-gia.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC07-de-xuat-khoang-gia_activity.png",
+  "w": 929,
+  "h": 1301,
+  "cells": 33
+ },
+ {
+  "file": "UC07-de-xuat-khoang-gia.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC07-de-xuat-khoang-gia_sequence.png",
+  "w": 653,
+  "h": 850,
+  "cells": 25
+ },
+ {
+  "file": "UC08-sinh-noi-dung.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC08-sinh-noi-dung_activity.png",
+  "w": 1369,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC08-sinh-noi-dung.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC08-sinh-noi-dung_sequence.png",
+  "w": 1053,
+  "h": 850,
+  "cells": 32
+ },
+ {
+  "file": "UC09-duyet-chinh-sua-goi-y.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC09-duyet-chinh-sua-goi-y_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 37
+ },
+ {
+  "file": "UC09-duyet-chinh-sua-goi-y.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC09-duyet-chinh-sua-goi-y_sequence.png",
+  "w": 1053,
+  "h": 1130,
+  "cells": 39
+ },
+ {
+  "file": "UC10-dang-ban.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC10-dang-ban_activity.png",
+  "w": 929,
+  "h": 1205,
+  "cells": 32
+ },
+ {
+  "file": "UC10-dang-ban.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC10-dang-ban_sequence.png",
+  "w": 1053,
+  "h": 766,
+  "cells": 27
+ },
+ {
+  "file": "UC11-quan-ly-tin-dang.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC11-quan-ly-tin-dang_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC11-quan-ly-tin-dang.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC11-quan-ly-tin-dang_sequence.png",
+  "w": 1053,
+  "h": 860,
+  "cells": 32
+ },
+ {
+  "file": "UC12-xem-lich-su-goi-y.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC12-xem-lich-su-goi-y_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 26
+ },
+ {
+  "file": "UC12-xem-lich-su-goi-y.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC12-xem-lich-su-goi-y_sequence.png",
+  "w": 853,
+  "h": 762,
+  "cells": 26
+ },
+ {
+  "file": "UC13-quan-ly-don-ban.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC13-quan-ly-don-ban_activity.png",
+  "w": 929,
+  "h": 1205,
+  "cells": 32
+ },
+ {
+  "file": "UC13-quan-ly-don-ban.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC13-quan-ly-don-ban_sequence.png",
+  "w": 1053,
+  "h": 846,
+  "cells": 30
+ },
+ {
+  "file": "UC14-tim-kiem-loc-san-pham.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC14-tim-kiem-loc-san-pham_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 25
+ },
+ {
+  "file": "UC14-tim-kiem-loc-san-pham.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC14-tim-kiem-loc-san-pham_sequence.png",
+  "w": 1059,
+  "h": 818,
+  "cells": 31
+ },
+ {
+  "file": "UC15-xem-chi-tiet-san-pham.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC15-xem-chi-tiet-san-pham_activity.png",
+  "w": 929,
+  "h": 1013,
+  "cells": 29
+ },
+ {
+  "file": "UC15-xem-chi-tiet-san-pham.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC15-xem-chi-tiet-san-pham_sequence.png",
+  "w": 1067,
+  "h": 766,
+  "cells": 27
+ },
+ {
+  "file": "UC16-quan-ly-gio-hang.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC16-quan-ly-gio-hang_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC16-quan-ly-gio-hang.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC16-quan-ly-gio-hang_sequence.png",
+  "w": 859,
+  "h": 1126,
+  "cells": 38
+ },
+ {
+  "file": "UC17-thanh-toan-gia-lap.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC17-thanh-toan-gia-lap_activity.png",
+  "w": 1369,
+  "h": 1109,
+  "cells": 32
+ },
+ {
+  "file": "UC17-thanh-toan-gia-lap.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC17-thanh-toan-gia-lap_sequence.png",
+  "w": 1059,
+  "h": 982,
+  "cells": 36
+ },
+ {
+  "file": "UC18-theo-doi-don-hang.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC18-theo-doi-don-hang_activity.png",
+  "w": 929,
+  "h": 1205,
+  "cells": 32
+ },
+ {
+  "file": "UC18-theo-doi-don-hang.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC18-theo-doi-don-hang_sequence.png",
+  "w": 1065,
+  "h": 1126,
+  "cells": 40
+ },
+ {
+  "file": "UC19-bao-cao-tin-vi-pham.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC19-bao-cao-tin-vi-pham_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 31
+ },
+ {
+  "file": "UC19-bao-cao-tin-vi-pham.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC19-bao-cao-tin-vi-pham_sequence.png",
+  "w": 853,
+  "h": 762,
+  "cells": 26
+ },
+ {
+  "file": "UC20-quan-ly-tai-khoan.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC20-quan-ly-tai-khoan_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC20-quan-ly-tai-khoan.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC20-quan-ly-tai-khoan_sequence.png",
+  "w": 853,
+  "h": 724,
+  "cells": 24
+ },
+ {
+  "file": "UC21-go-khoi-phuc-tin-dang.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC21-go-khoi-phuc-tin-dang_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC21-go-khoi-phuc-tin-dang.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC21-go-khoi-phuc-tin-dang_sequence.png",
+  "w": 1249,
+  "h": 1014,
+  "cells": 36
+ },
+ {
+  "file": "UC22-xu-ly-bao-cao.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC22-xu-ly-bao-cao_activity.png",
+  "w": 929,
+  "h": 1109,
+  "cells": 33
+ },
+ {
+  "file": "UC22-xu-ly-bao-cao.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC22-xu-ly-bao-cao_sequence.png",
+  "w": 853,
+  "h": 878,
+  "cells": 31
+ },
+ {
+  "file": "UC23-giam-sat-he-thong.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC23-giam-sat-he-thong_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 29
+ },
+ {
+  "file": "UC23-giam-sat-he-thong.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC23-giam-sat-he-thong_sequence.png",
+  "w": 1253,
+  "h": 920,
+  "cells": 36
+ },
+ {
+  "file": "UC24-quan-ly-ho-so.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC24-quan-ly-ho-so_activity.png",
+  "w": 929,
+  "h": 1013,
+  "cells": 28
+ },
+ {
+  "file": "UC24-quan-ly-ho-so.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC24-quan-ly-ho-so_sequence.png",
+  "w": 1053,
+  "h": 1224,
+  "cells": 44
+ },
+ {
+  "file": "UC25-ho-so-danh-gia-nguoi-ban.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC25-ho-so-danh-gia-nguoi-ban_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 26
+ },
+ {
+  "file": "UC25-ho-so-danh-gia-nguoi-ban.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC25-ho-so-danh-gia-nguoi-ban_sequence.png",
+  "w": 1059,
+  "h": 944,
+  "cells": 34
+ },
+ {
+  "file": "UC26-nhan-tin-mua-ban.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC26-nhan-tin-mua-ban_activity.png",
+  "w": 1369,
+  "h": 1109,
+  "cells": 32
+ },
+ {
+  "file": "UC26-nhan-tin-mua-ban.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC26-nhan-tin-mua-ban_sequence.png",
+  "w": 1253,
+  "h": 986,
+  "cells": 37
+ },
+ {
+  "file": "UC27-quan-ly-yeu-thich.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC27-quan-ly-yeu-thich_activity.png",
+  "w": 929,
+  "h": 1013,
+  "cells": 31
+ },
+ {
+  "file": "UC27-quan-ly-yeu-thich.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC27-quan-ly-yeu-thich_sequence.png",
+  "w": 859,
+  "h": 902,
+  "cells": 31
+ },
+ {
+  "file": "UC28-quan-ly-han-muc-ai.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC28-quan-ly-han-muc-ai_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 26
+ },
+ {
+  "file": "UC28-quan-ly-han-muc-ai.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC28-quan-ly-han-muc-ai_sequence.png",
+  "w": 1053,
+  "h": 766,
+  "cells": 27
+ },
+ {
+  "file": "UC29-dieu-khoan-quyen-rieng-tu.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC29-dieu-khoan-quyen-rieng-tu_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 29
+ },
+ {
+  "file": "UC29-dieu-khoan-quyen-rieng-tu.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC29-dieu-khoan-quyen-rieng-tu_sequence.png",
+  "w": 859,
+  "h": 948,
+  "cells": 31
+ },
+ {
+  "file": "UC30-xem-thong-bao.drawio",
+  "page": 1,
+  "title": "Activity",
+  "png": "UC30-xem-thong-bao_activity.png",
+  "w": 929,
+  "h": 917,
+  "cells": 27
+ },
+ {
+  "file": "UC30-xem-thong-bao.drawio",
+  "page": 2,
+  "title": "Sequence",
+  "png": "UC30-xem-thong-bao_sequence.png",
+  "w": 1049,
+  "h": 882,
+  "cells": 32
+ }
+]

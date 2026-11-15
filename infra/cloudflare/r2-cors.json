@@ -1,0 +1,11 @@
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": ["https://example.vn", "https://www.example.vn", "https://admin.example.vn"],
+      "AllowedMethods": ["PUT", "GET", "HEAD"],
+      "AllowedHeaders": ["content-type", "content-length"],
+      "ExposeHeaders": ["etag"],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+}

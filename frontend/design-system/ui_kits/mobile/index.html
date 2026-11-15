@@ -1,0 +1,47 @@
+<!-- @dsCard group="Mobile app" viewport="480x920" name="Mobile app (React Native)" subtitle="Home → detail → checkout → orders, and the 4-step AI sell wizard" -->
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MASM — Mobile</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script>window.MASM = window.MASMDesignSystem_18ce8c;</script>
+<style>body{background:var(--sand-200);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 0}</style>
+</head><body><div id="root"></div>
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="sell-flow.jsx"></script>
+<script type="text/babel" src="screens.jsx"></script>
+<script type="text/babel">
+function MobileApp() {
+  const [theme, setTheme] = React.useState(localStorage.getItem('masm-m-theme') || 'light');
+  const [tab, setTab] = React.useState('home');
+  const [route, setRoute] = React.useState({ name: 'tabs' });
+  const [saved, setSaved] = React.useState(['l2']);
+  const [newOrder, setNewOrder] = React.useState(null);
+  const toggleSave = id => setSaved(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  React.useEffect(() => localStorage.setItem('masm-m-theme', theme), [theme]);
+  const { Tabs, ListingCard } = window.MASM;
+  let body;
+  if (route.name === 'sell') body = <div style={{ height: '100%', paddingBottom: 22, background: 'var(--surface-card)' }}><SellFlow onClose={() => setRoute({ name: 'tabs' })} onDone={() => { setRoute({ name: 'tabs' }); setTab('home'); }} /></div>;
+  else if (route.name === 'detail') body = <MDetail id={route.id} saved={saved} toggleSave={toggleSave} onBack={() => setRoute({ name: 'tabs' })} onBuy={() => setRoute({ name: 'checkout', id: route.id })} />;
+  else if (route.name === 'checkout') body = <MCheckout id={route.id} onBack={() => setRoute({ name: 'detail', id: route.id })} onPaid={m => { setNewOrder({ id: 'DH-2611-09102', listing: route.id, status: 'paid', events: { paid: 'Vừa xong · thanh toán giả lập' } }); setRoute({ name: 'tabs' }); setTab('orders'); }} />;
+  else {
+    const page = tab === 'orders' ? <MOrders extra={newOrder} />
+      : tab === 'saved' ? <div><MHeader title="Tin đã lưu" /><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10, padding: 16 }}>{MASM_LISTINGS.filter(l => saved.includes(l.id)).map(l => <ListingCard key={l.id} {...l} placeholderIcon={l.icon} saved onSave={() => toggleSave(l.id)} onClick={() => setRoute({ name: 'detail', id: l.id })} />)}</div></div>
+      : tab === 'me' ? <div><MHeader title="Tài khoản" /><p style={{ padding: 16, color: 'var(--text-muted)', font: 'var(--type-body-sm)' }}>Màn hình tài khoản chưa nằm trong phạm vi UI kit này.</p></div>
+      : <MHome saved={saved} toggleSave={toggleSave} onOpen={id => setRoute({ name: 'detail', id })} />;
+    body = <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}><div style={{ flex: 1, overflow: 'auto' }}>{page}</div><MTabBar tab={tab} setTab={setTab} onSell={() => setRoute({ name: 'sell' })} /></div>;
+  }
+  return <>
+    <div style={{ width: 240 }}><Tabs variant="pill" label="Giao diện" value={theme} onChange={setTheme} items={[{ value: 'light', label: 'Sáng', icon: 'sun' }, { value: 'dark', label: 'Tối', icon: 'moon' }]} /></div>
+    <IOSDevice dark={theme === 'dark'} width={390} height={844}>
+      <div data-theme={theme} style={{ height: '100%', paddingTop: 54, background: 'var(--surface-card)', color: 'var(--text-body)', fontFamily: 'var(--font-sans)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, minHeight: 0, background: 'var(--bg-app)' }}>{body}</div>
+      </div>
+    </IOSDevice>
+  </>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<MobileApp />);
+</script></body></html>

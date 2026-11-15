@@ -1,0 +1,7 @@
+# Lint docs/openapi.yaml: npm run lint:spec
+extends:
+  - recommended
+rules:
+  info-license: off
+  # Các GET danh sách không có lỗi 4xx riêng ngoài 401 chung; giữ ở mức cảnh báo.
+  operation-4xx-response: warn

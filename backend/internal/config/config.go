@@ -3,6 +3,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,15 +15,9 @@ type Config struct {
 	TokenTTL       time.Duration
 	AllowedOrigins []string
 	AIServiceURL   string // rỗng = dùng AI giả lập trong tiến trình
+	AIDailyLimit   int    // lượt gợi ý AI mỗi người bán mỗi ngày (mặc định 10; Admin chỉnh được)
+	AIServiceToken string // token dịch vụ gửi cho AI Service (>= 32 ký tự)
 	AIStepDelay    time.Duration
-	VNPayTmnCode   string
-	VNPaySecret    string
-	VNPayURL       string
-	MoMoPartner    string
-	MoMoAccessKey  string
-	MoMoSecret     string
-	MoMoEndpoint   string
-	APIPublicURL   string // URL công khai của API (MoMo gọi IPN về đây)
 	PublicURL      string // URL công khai của web, dùng làm return URL thanh toán
 	AdminEmail     string
 	AdminPassword  string
@@ -36,6 +31,10 @@ type Config struct {
 	R2AccessKeyID  string
 	R2SecretKey    string
 	R2Bucket       string
+	MediaBaseURL   string // tên miền CDN phục vụ ảnh (gắn với bucket R2), ví dụ https://img.example.vn
+	PushEnabled    bool   // bật thông báo đẩy tới app di động qua Expo Push Service
+	ExpoToken      string // access token Expo (tùy chọn)
+	ClamAVAddr     string // host:port của clamd; rỗng = không quét mã độc (ảnh vẫn được kiểm tra và làm sạch)
 }
 
 func Load() Config {
@@ -46,15 +45,9 @@ func Load() Config {
 		TokenTTL:       12 * time.Hour,
 		AllowedOrigins: strings.Split(get("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001"), ","),
 		AIServiceURL:   get("AI_SERVICE_URL", ""),
+		AIServiceToken: get("AI_SERVICE_TOKEN", ""),
+		AIDailyLimit:   atoi(get("AI_DAILY_LIMIT", "10"), 10),
 		AIStepDelay:    dur(get("AI_STEP_DELAY", "900ms")),
-		VNPayTmnCode:   get("VNPAY_TMN_CODE", ""),
-		VNPaySecret:    get("VNPAY_HASH_SECRET", ""),
-		VNPayURL:       get("VNPAY_URL", "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"),
-		MoMoPartner:    get("MOMO_PARTNER_CODE", ""),
-		MoMoAccessKey:  get("MOMO_ACCESS_KEY", ""),
-		MoMoSecret:     get("MOMO_SECRET_KEY", ""),
-		MoMoEndpoint:   get("MOMO_ENDPOINT", "https://test-payment.momo.vn/v2/gateway/api/create"),
-		APIPublicURL:   get("API_PUBLIC_URL", "http://localhost:8080"),
 		PublicURL:      get("PUBLIC_URL", "http://localhost:3000"),
 		AdminEmail:     get("ADMIN_EMAIL", "admin@masm.vn"),
 		AdminPassword:  get("ADMIN_PASSWORD", "Admin@12345"),
@@ -68,6 +61,10 @@ func Load() Config {
 		R2AccessKeyID:  get("R2_ACCESS_KEY_ID", ""),
 		R2SecretKey:    get("R2_SECRET_ACCESS_KEY", ""),
 		R2Bucket:       get("R2_BUCKET", ""),
+		MediaBaseURL:   get("MEDIA_BASE_URL", ""),
+		PushEnabled:    get("PUSH_ENABLED", "false") == "true",
+		ExpoToken:      get("EXPO_ACCESS_TOKEN", ""),
+		ClamAVAddr:     get("CLAMAV_ADDR", ""),
 	}
 }
 
@@ -76,6 +73,14 @@ func get(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func atoi(s string, def int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
 }
 
 func dur(s string) time.Duration {

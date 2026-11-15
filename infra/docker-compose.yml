@@ -1,73 +1,322 @@
 name: second-hand-platform
 
+# Xoay vòng log của Docker để đĩa không đầy (log lâu dài nằm ở Loki, giữ 90 ngày).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 services:
+  # Redis chỉ nằm trong mạng Docker (không publish cổng) và bắt buộc có mật khẩu.
+  # REDIS_PASSWORD nên là chuỗi chữ-số ngẫu nhiên (vì nằm trong REDIS_URL): openssl rand -hex 24
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    logging: *default-logging
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?đặt REDIS_PASSWORD trong .env (chuỗi chữ-số ngẫu nhiên, vd openssl rand -hex 24)}
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 5
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
 
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/locations.conf:/etc/nginx/locations.conf:ro
+      - ./nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
+      - ./nginx/enabled:/etc/nginx/enabled:ro   # chép tls.conf.template vào đây để bật cổng 443
+      - ./nginx/certs:/etc/nginx/certs:ro       # origin.pem, origin.key (chứng chỉ Origin của Cloudflare)
     ports:
       - "80:80"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    # Khi có backend/ai-service dạng container, thêm depends_on tại đây.
+      - "443:443"   # chỉ có người nghe khi đã bật nginx/enabled/tls.conf
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      backend:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v2.55.1
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
       - prometheus_data:/prometheus
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - alertmanager
+
+  # Nhận cảnh báo từ Prometheus và gửi ra Slack/Discord, Telegram hoặc email (biến ALERT_* trong .env, xem docs/DEPLOYMENT.md).
+  # Không đặt kênh nào thì vẫn chạy, cảnh báo chỉ hiện ở Prometheus/Grafana.
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    logging: *default-logging
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    environment:
+      ALERT_SLACK_WEBHOOK_URL: ${ALERT_SLACK_WEBHOOK_URL:-}
+      ALERT_TELEGRAM_BOT_TOKEN: ${ALERT_TELEGRAM_BOT_TOKEN:-}
+      ALERT_TELEGRAM_CHAT_ID: ${ALERT_TELEGRAM_CHAT_ID:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_SMTP_HOST: ${ALERT_SMTP_HOST:-}
+      ALERT_SMTP_USER: ${ALERT_SMTP_USER:-}
+      ALERT_SMTP_PASS: ${ALERT_SMTP_PASS:-}
+    volumes:
+      - ./alertmanager/entrypoint.sh:/etc/alertmanager/entrypoint.sh:ro
+      - alertmanager_data:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    ports:
+      - "127.0.0.1:9093:9093"
+
+  # --- Log tập trung (G10): Alloy đọc log mọi container rồi đẩy sang Loki; xem ở Grafana > Explore > Loki ---
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3100/ready"]
+      interval: 30s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./loki/alloy.alloy:/etc/alloy/config.alloy:ro
+      # Chỉ đọc. Quyền đọc docker.sock tương đương quyền cao trên máy chủ: chấp nhận vì Alloy chỉ chạy mã của Grafana.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      loki:
+        condition: service_healthy
 
   grafana:
     image: grafana/grafana:11.3.0
     restart: unless-stopped
+    logging: *default-logging
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?đặt GRAFANA_PASSWORD trong .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       - prometheus
+      - loki
 
+  # Image: máy dev tự build (không đặt BACKEND_IMAGE/AI_IMAGE); máy chủ production kéo từ GHCR bằng
+  # BACKEND_IMAGE=ghcr.io/<owner>/masm-backend:<tag> và AI_IMAGE=ghcr.io/<owner>/masm-ai-service:<tag> (infra/deploy.sh).
   backend:
     build: ../backend
+    image: ${BACKEND_IMAGE:-second-hand-platform-backend}
     restart: unless-stopped
+    logging: *default-logging
     environment:
       PORT: "8080"
       DATABASE_URL: ${DATABASE_URL:?đặt DATABASE_URL trong .env (xem docs/SUPABASE.md)}
       JWT_SECRET: ${JWT_SECRET:?đặt JWT_SECRET trong .env}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?đặt AI_SERVICE_TOKEN trong .env (>= 32 ký tự)}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?đặt ADMIN_EMAIL trong .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?đặt ADMIN_PASSWORD trong .env}
       SEED_DEMO: "false"
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8080}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-10}
+      # Không truyền các biến R2_* thì upload ảnh dùng URL giả; không truyền SMTP_* thì email chỉ ghi vào log.
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}   # tên miền CDN của bucket (https://img.<tên-miền>); thiếu thì tin không hiện ảnh
+      CLAMAV_ADDR: ${CLAMAV_ADDR:-}   # rỗng = không quét mã độc ảnh; bật profile "scan" rồi đặt clamav:3310
+      PUSH_ENABLED: ${PUSH_ENABLED:-false}   # true = gửi thông báo đẩy tới app di động qua Expo Push Service
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-MASM <no-reply@masm.vn>}
+    healthcheck:
+      # Image distroless không có shell/curl: binary tự gọi /healthz (internal/probe).
+      test: ["CMD", "/api", "-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"   # chỉ để kiểm tra trên máy chủ; Internet đi qua nginx
 
-  # ai-service: triển khai Vercel; chỉ thêm container nếu phải chuyển khỏi Vercel
+  # --- Đọc dự phòng cho AI Service (docker compose --profile ha up) ---
+  # Primary là Supabase (DATABASE_URL). db-backup là bản sao đồng bộ bằng logical replication:
+  # chạy infra/db/setup-replication.sh một lần sau khi migrate cả hai (xem docs/BACKUP.md).
+  db-backup:
+    profiles: ["ha"]
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: masm
+      POSTGRES_PASSWORD: ${BACKUP_DB_PASSWORD:?đặt BACKUP_DB_PASSWORD trong .env}
+    volumes:
+      - db_backup_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d masm"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "127.0.0.1:5433:5432"
+
+  dbgateway:
+    profiles: ["ha"]
+    build: ../backend
+    image: ${BACKEND_IMAGE:-second-hand-platform-backend}
+    entrypoint: ["/dbgateway"]
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      # Gateway nên dùng role `gateway` (GATEWAY_DATABASE_URL); thiếu thì dùng DATABASE_URL.
+      DATABASE_URL: ${GATEWAY_DATABASE_URL:-${DATABASE_URL:?đặt GATEWAY_DATABASE_URL hoặc DATABASE_URL trong .env}}
+      BACKUP_DATABASE_URL: postgres://postgres:${BACKUP_DB_PASSWORD}@db-backup:5432/masm?sslmode=disable
+      GATEWAY_SERVICES: ${GATEWAY_SERVICES:?đặt GATEWAY_SERVICES trong .env (tên:token>=32 ký tự:read,write)}
+    healthcheck:
+      test: ["CMD", "/dbgateway", "-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db-backup:
+        condition: service_healthy
+    expose:
+      - "8090"
+    ports:
+      - "127.0.0.1:8090:8090"
+
+  # --- Sao lưu Primary theo lịch (docker compose --profile backup up -d db-dump) ---
+  # pg_dump mỗi BACKUP_INTERVAL_HOURS giờ (mặc định 24) vào volume db_dumps, giữ BACKUP_KEEP bản (mặc định 7).
+  # Image postgres:17 vì pg_dump phải có phiên bản không thấp hơn máy chủ (Supabase đang là 17).
+  # Bản nằm cùng máy chủ với ứng dụng: phải kéo ra nơi khác (docs/BACKUP.md).
+  db-dump:
+    profiles: ["backup"]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    environment:
+      PRIMARY_URL: ${BACKUP_SOURCE_URL:-${DATABASE_URL:?đặt BACKUP_SOURCE_URL hoặc DATABASE_URL trong .env}}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./db/backup-loop.sh:/backup-loop.sh:ro
+      - db_dumps:/backups
+    healthcheck:
+      # Khỏe khi có lần sao lưu thành công trong vòng 2 chu kỳ (start_period cho lần chạy đầu).
+      test: ["CMD-SHELL", 'test -f /backups/last_success && [ $$(( $$(date +%s) - $$(cat /backups/last_success) )) -lt $$(( $${BACKUP_INTERVAL_HOURS:-24} * 7200 )) ]']
+      interval: 5m
+      timeout: 5s
+      retries: 1
+      start_period: 15m
+
+  # --- AI Service (Python, Gemini): chạy Docker, không dùng Vercel (docs/PLAN.md mục 8) ---
+  # Chỉ backend gọi được (mạng nội bộ). Không có chuỗi kết nối CSDL: dữ liệu qua dbgateway (profile ha).
+  ai-service:
+    build: ../Ai-service
+    image: ${AI_IMAGE:-second-hand-platform-ai-service}
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?đặt AI_SERVICE_TOKEN trong .env (>= 32 ký tự)}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GATEWAY_URL: ${GATEWAY_URL:-}
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  # --- Quét mã độc ảnh tải lên (docker compose --profile scan up -d clamav; rồi CLAMAV_ADDR=clamav:3310) ---
+  # clamd cần khoảng 2 GB RAM và vài phút tải cơ sở dữ liệu virus ở lần chạy đầu.
+  clamav:
+    profiles: ["scan"]
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    expose:
+      - "3310"
 
 volumes:
+  clamav_data:
+  db_backup_data:
+  db_dumps:
+  loki_data:
+  alertmanager_data:
   redis_data:
   prometheus_data:
   grafana_data:

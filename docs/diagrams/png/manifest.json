@@ -1,0 +1,308 @@
+[
+ {
+  "file": "01-use-case.drawio",
+  "page": 1,
+  "title": "Use Case",
+  "png": "01-use-case_p01.png",
+  "w": 1600,
+  "h": 1249,
+  "cells": 85
+ },
+ {
+  "file": "02-c4-system-context.drawio",
+  "page": 1,
+  "title": "C4 - System Context",
+  "png": "02-c4-system-context_p01.png",
+  "w": 1629,
+  "h": 1349,
+  "cells": 19
+ },
+ {
+  "file": "03-c4-container.drawio",
+  "page": 1,
+  "title": "C4 - Container",
+  "png": "03-c4-container_p01.png",
+  "w": 2489,
+  "h": 2179,
+  "cells": 45
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 1,
+  "title": "1. Backend API",
+  "png": "04-c4-component_p01.png",
+  "w": 2950,
+  "h": 1755,
+  "cells": 46
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 2,
+  "title": "2. AI Service",
+  "png": "04-c4-component_p02.png",
+  "w": 2450,
+  "h": 2125,
+  "cells": 39
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 3,
+  "title": "3. Database Access Gateway",
+  "png": "04-c4-component_p03.png",
+  "w": 2450,
+  "h": 2385,
+  "cells": 25
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 4,
+  "title": "4. Web App",
+  "png": "04-c4-component_p04.png",
+  "w": 2450,
+  "h": 1815,
+  "cells": 29
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 5,
+  "title": "5. Mobile App",
+  "png": "04-c4-component_p05.png",
+  "w": 2450,
+  "h": 1815,
+  "cells": 29
+ },
+ {
+  "file": "04-c4-component.drawio",
+  "page": 6,
+  "title": "6. Admin App",
+  "png": "04-c4-component_p06.png",
+  "w": 2450,
+  "h": 1725,
+  "cells": 30
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 1,
+  "title": "00. Mục lục",
+  "png": "05-c4-code_p01.png",
+  "w": 2449,
+  "h": 1425,
+  "cells": 3
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 2,
+  "title": "01. Gợi ý AI từ ảnh",
+  "png": "05-c4-code_p02.png",
+  "w": 2489,
+  "h": 2626,
+  "cells": 37
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 3,
+  "title": "02. Định giá",
+  "png": "05-c4-code_p03.png",
+  "w": 2469,
+  "h": 1943,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 4,
+  "title": "03. Thu thập giá",
+  "png": "05-c4-code_p04.png",
+  "w": 2469,
+  "h": 1926,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 5,
+  "title": "04. LLM Adapter",
+  "png": "05-c4-code_p05.png",
+  "w": 2489,
+  "h": 1863,
+  "cells": 26
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 6,
+  "title": "05. Truy cập dữ liệu qua Gateway",
+  "png": "05-c4-code_p06.png",
+  "w": 2489,
+  "h": 2361,
+  "cells": 32
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 7,
+  "title": "06. Auth và RBAC",
+  "png": "05-c4-code_p07.png",
+  "w": 2469,
+  "h": 1944,
+  "cells": 27
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 8,
+  "title": "07. Duyệt, sửa và đăng tin",
+  "png": "05-c4-code_p08.png",
+  "w": 2469,
+  "h": 2367,
+  "cells": 26
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 9,
+  "title": "08. Tìm kiếm",
+  "png": "05-c4-code_p09.png",
+  "w": 2469,
+  "h": 1961,
+  "cells": 22
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 10,
+  "title": "09. AI Job",
+  "png": "05-c4-code_p10.png",
+  "w": 2469,
+  "h": 1961,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 11,
+  "title": "10. Tải ảnh",
+  "png": "05-c4-code_p11.png",
+  "w": 2469,
+  "h": 1995,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 12,
+  "title": "11. Giỏ hàng và thanh toán giả lập",
+  "png": "05-c4-code_p12.png",
+  "w": 2789,
+  "h": 2211,
+  "cells": 27
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 13,
+  "title": "12. Gỡ tin và xử lý báo cáo",
+  "png": "05-c4-code_p13.png",
+  "w": 2489,
+  "h": 1881,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 14,
+  "title": "13. Middleware",
+  "png": "05-c4-code_p14.png",
+  "w": 2489,
+  "h": 2284,
+  "cells": 29
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 15,
+  "title": "14. Mô hình miền",
+  "png": "05-c4-code_p15.png",
+  "w": 2609,
+  "h": 1881,
+  "cells": 23
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 16,
+  "title": "15. Wizard đăng bán",
+  "png": "05-c4-code_p16.png",
+  "w": 2469,
+  "h": 2410,
+  "cells": 24
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 17,
+  "title": "16. Giỏ hàng và thanh toán (giao diện)",
+  "png": "05-c4-code_p17.png",
+  "w": 2469,
+  "h": 2007,
+  "cells": 21
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 18,
+  "title": "17. API Client",
+  "png": "05-c4-code_p18.png",
+  "w": 2489,
+  "h": 1846,
+  "cells": 22
+ },
+ {
+  "file": "05-c4-code.drawio",
+  "page": 19,
+  "title": "18. Hợp đồng DTO",
+  "png": "05-c4-code_p19.png",
+  "w": 2489,
+  "h": 2267,
+  "cells": 24
+ },
+ {
+  "file": "06-erd.drawio",
+  "page": 1,
+  "title": "ERD",
+  "png": "06-erd_p01.png",
+  "w": 2989,
+  "h": 2320,
+  "cells": 26
+ },
+ {
+  "file": "06-erd.drawio",
+  "page": 2,
+  "title": "ERD (2) Thương mại và tương tác",
+  "png": "06-erd_p02.png",
+  "w": 2729,
+  "h": 1940,
+  "cells": 33
+ },
+ {
+  "file": "07-class-diagram.drawio",
+  "page": 1,
+  "title": "1. Người dùng và tin đăng",
+  "png": "07-class-diagram_p01.png",
+  "w": 2489,
+  "h": 2249,
+  "cells": 26
+ },
+ {
+  "file": "07-class-diagram.drawio",
+  "page": 2,
+  "title": "2. Gợi ý AI đa tác tử",
+  "png": "07-class-diagram_p02.png",
+  "w": 2489,
+  "h": 2572,
+  "cells": 33
+ },
+ {
+  "file": "07-class-diagram.drawio",
+  "page": 3,
+  "title": "3. Đặt mua và thanh toán",
+  "png": "07-class-diagram_p03.png",
+  "w": 2489,
+  "h": 1495,
+  "cells": 16
+ },
+ {
+  "file": "07-class-diagram.drawio",
+  "page": 4,
+  "title": "4. Báo cáo và kiểm duyệt",
+  "png": "07-class-diagram_p04.png",
+  "w": 2489,
+  "h": 1444,
+  "cells": 18
+ }
+]

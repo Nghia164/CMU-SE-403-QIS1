@@ -7,9 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"sync"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 
+	"masm/backend/internal/push"
 	"masm/backend/internal/store"
 )
 
@@ -66,7 +68,11 @@ func channel(userID string) string { return "masm:notif:" + userID }
 
 func (h *redisHub) Publish(userID string, n store.Notification) {
 	b, _ := json.Marshal(n)
-	_ = h.rdb.Publish(context.Background(), channel(userID), b).Err()
+	// Phát realtime chỉ là tiện ích (thông báo đã lưu trong CSDL): Redis chậm hoặc chết không được giữ yêu cầu của người dùng.
+	// Không có hạn chót thì mỗi lần Publish chờ hết thời gian kết nối (đã đo: thanh toán treo hơn 30 giây khi tắt Redis, H4).
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	_ = h.rdb.Publish(ctx, channel(userID), b).Err()
 }
 
 func (h *redisHub) Subscribe(ctx context.Context, userID string) <-chan store.Notification {
@@ -101,10 +107,15 @@ func (h *redisHub) Subscribe(ctx context.Context, userID string) <-chan store.No
 type Repo struct {
 	store.Repo
 	Hub Hub
+	// Push (tùy chọn) gửi thêm thông báo đẩy tới app di động.
+	Push *push.Pusher
 }
 
 func (r Repo) AddNotification(n store.Notification) store.Notification {
 	n = r.Repo.AddNotification(n)
 	r.Hub.Publish(n.UserID, n)
+	if r.Push != nil {
+		go r.Push.Notify(n)
+	}
 	return n
 }

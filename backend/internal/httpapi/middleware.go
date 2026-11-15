@@ -1,7 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -10,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 
+	"masm/backend/internal/breaker"
 	"masm/backend/internal/store"
 )
 
@@ -49,6 +54,10 @@ func (s *Server) auth() gin.HandlerFunc {
 			fail(c, 401, "unauthorized", "Tài khoản không tồn tại.")
 			return
 		}
+		if u.Status == "deleted" {
+			fail(c, 401, "unauthorized", "Tài khoản không tồn tại.")
+			return
+		}
 		if u.Status == "locked" {
 			fail(c, 403, "account_locked", "Tài khoản của bạn đã bị khoá.")
 			return
@@ -56,6 +65,14 @@ func (s *Server) auth() gin.HandlerFunc {
 		if claims, ok := tok.Claims.(*accessClaims); !ok || claims.Ver != u.TokenVersion {
 			fail(c, 401, "unauthorized", "Mật khẩu đã thay đổi, bạn vui lòng đăng nhập lại.")
 			return
+		}
+		// Phiên bản điều khoản mới: chặn mọi API trừ xem hồ sơ và đồng ý lại (US-9.1).
+		if u.TermsVersion != store.CurrentTermsVersion {
+			// Xem hồ sơ, đồng ý lại, nhận bản sao dữ liệu và xóa tài khoản không bị chặn (quyền của chủ thể dữ liệu).
+			if fp := c.FullPath(); fp != "/api/v1/me" && fp != "/api/v1/me/terms-consent" && fp != "/api/v1/me/export" {
+				fail(c, 403, "terms_required", "Bạn cần đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư phiên bản mới để tiếp tục.")
+				return
+			}
 		}
 		c.Set(userKey, u)
 		c.Next()
@@ -142,7 +159,82 @@ func (m *metrics) middleware() gin.HandlerFunc {
 	}
 }
 
-func (m *metrics) handler(c *gin.Context) {
+// metricsHandler xuất số liệu HTTP cùng số liệu AI (job thành công/lỗi, độ dài hàng đợi) cho Prometheus.
+func (s *Server) metricsHandler(c *gin.Context) {
+	extra := ""
+	if s.runner != nil {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
+		defer cancel()
+		ok, bad, queued := s.runner.Stats(ctx)
+		extra = fmt.Sprintf("# TYPE masm_ai_jobs_total counter\nmasm_ai_jobs_total{status=\"succeeded\"} %d\nmasm_ai_jobs_total{status=\"failed\"} %d\n"+
+			"# TYPE masm_ai_queue_length gauge\nmasm_ai_queue_length %d\n", ok, bad, queued)
+	}
+	var cb strings.Builder
+	up := 1
+	if s.dbDown.Load() {
+		up = 0
+	}
+	fmt.Fprintf(&cb, "# TYPE masm_backend_db_up gauge\nmasm_backend_db_up %d\n", up)
+	breaker.WriteMetrics(&cb) // masm_circuit_open{name}: 1 = ngắt mạch đang mở (G9)
+	s.m.write(c, extra+cb.String())
+}
+
+// securityHeaders đặt các header bảo mật cho mọi phản hồi của API (G8). HSTS chỉ khi đi qua HTTPS.
+func securityHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Cross-Origin-Resource-Policy", "same-site")
+		if c.GetHeader("X-Forwarded-Proto") == "https" {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		if p := c.Request.URL.Path; p != "/healthz" && p != "/metrics" {
+			h.Set("Cache-Control", "no-store")
+		}
+		c.Next()
+	}
+}
+
+var accessLogger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
+// accessLog ghi một dòng JSON mỗi yêu cầu (G10), cùng request_id với phản hồi lỗi và log của Nginx.
+// Không ghi query string (có thể chứa dữ liệu cá nhân) và bỏ qua /healthz, /metrics.
+func accessLog() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		start := time.Now()
+		c.Next()
+		path := c.FullPath()
+		if path == "/healthz" || path == "/metrics" {
+			return
+		}
+		if path == "" {
+			path = "unmatched"
+		}
+		attrs := []any{"request_id", c.GetString(ctxRequestID), "method", c.Request.Method, "path", path,
+			"status", c.Writer.Status(), "ms", time.Since(start).Milliseconds(), "ip", c.ClientIP()}
+		if v, ok := c.Get(userKey); ok {
+			attrs = append(attrs, "user_id", v.(store.User).ID)
+		}
+		accessLogger.Info("http", attrs...)
+	}
+}
+
+// maxBodyBytes giới hạn thân yêu cầu JSON (ảnh đi thẳng lên R2 bằng presigned URL, không qua API).
+const maxBodyBytes = 1 << 20
+
+func limitBody() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
+		}
+		c.Next()
+	}
+}
+
+func (m *metrics) write(c *gin.Context, extra string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	keys := make([]string, 0, len(m.counts))
@@ -159,5 +251,6 @@ func (m *metrics) handler(c *gin.Context) {
 	for _, k := range keys {
 		fmt.Fprintf(&b, "masm_http_request_seconds_sum{%s} %f\n", k, m.sumSec[k])
 	}
+	b.WriteString(extra)
 	c.Data(200, "text/plain; version=0.0.4", []byte(b.String()))
 }

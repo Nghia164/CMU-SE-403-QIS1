@@ -28,6 +28,9 @@ import { ListingWizard as DSListingWizard } from '@ds/components/listing/Listing
 import { PhotoUploader as DSPhotoUploader } from '@ds/components/listing/PhotoUploader';
 import { PublishConfirm as DSPublishConfirm } from '@ds/components/listing/PublishConfirm';
 import { AiPriceRange as DSAiPriceRange } from '@ds/components/ai/AiPriceRange';
+import { Dialog as DSDialog, type DialogProps } from '@ds/components/feedback/Dialog';
+import { Tabs as DSTabs, type TabsProps } from '@ds/components/navigation/Tabs';
+import { Spinner as DSSpinner, type SpinnerProps } from '@ds/components/feedback/Spinner';
 
 type Extra = {
   style?: CSSProperties;
@@ -60,6 +63,9 @@ export const Price = DSPrice as unknown as L<PriceProps>;
 export const PaymentMethodPicker = DSPaymentMethodPicker as unknown as L<PaymentMethodPickerProps>;
 export const OrderStatus = DSOrderStatus as unknown as L<OrderStatusProps>;
 export const AiSuggestion = DSAiSuggestion as unknown as L<AiSuggestionProps>;
+export const Dialog = DSDialog as unknown as L<DialogProps>;
+export const Tabs = DSTabs as unknown as L<TabsProps>;
+export const Spinner = DSSpinner as unknown as L<SpinnerProps>;
 export const AiProgress = DSAiProgress as unknown as L<AiProgressProps>;
 // Các component dưới đây có props nhiều hoặc d.ts chưa đủ; dùng kiểu lỏng
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

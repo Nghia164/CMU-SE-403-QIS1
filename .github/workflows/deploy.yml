@@ -1,0 +1,50 @@
+# Triển khai backend, AI Service và hạ tầng lên máy chủ Docker qua SSH (G3). Chạy tay (workflow_dispatch) hoặc sau khi CI xanh trên main
+# khi đã đặt biến DEPLOY_ENABLED=true. Frontend (web, admin) do Vercel tự triển khai từ GitHub, không đi qua đây.
+#
+# Cần cấu hình ở GitHub (Settings > Secrets and variables > Actions):
+#   Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (khóa riêng, chỉ có quyền chạy trên máy chủ), DEPLOY_KNOWN_HOSTS (kết quả ssh-keyscan)
+#   Variables: DEPLOY_ENABLED=true (bật tự động sau CI), DEPLOY_PATH (mặc định /opt/masm)
+# Máy chủ cần có sẵn: Docker + Compose v2, bản clone repo tại DEPLOY_PATH, infra/.env, đã docker login ghcr.io (xem docs/DEPLOYMENT.md mục 11).
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag image (commit sha hoặc latest); để trống = commit của lần chạy"
+        required: false
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+concurrency: deploy-production
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Xác định tag
+        id: v
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          TAG="$INPUT_TAG"
+          [ -z "$TAG" ] && TAG="$RUN_SHA"
+          case "$TAG" in *[!A-Za-z0-9._-]*) echo "Tag không hợp lệ" >&2; exit 1;; esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - name: Nạp khóa SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Triển khai
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "cd '${{ vars.DEPLOY_PATH || '/opt/masm' }}' && git fetch --quiet origin main && git checkout --quiet ${{ steps.v.outputs.tag }} -- infra && GHCR_OWNER='${{ steps.v.outputs.owner }}' sh infra/deploy.sh '${{ steps.v.outputs.tag }}'"
+      - name: Kiểm tra từ ngoài
+        if: vars.PUBLIC_API_URL != ''
+        run: curl -fsS --retry 5 --retry-delay 5 "${{ vars.PUBLIC_API_URL }}/healthz"

@@ -53,11 +53,14 @@ func NewPostgres(c context.Context, url string, migrations fs.FS) (*Postgres, er
 
 // Reset xoá toàn bộ dữ liệu nghiệp vụ (chỉ dùng cho test).
 func (p *Postgres) Reset(c context.Context) error {
-	_, err := p.pool.Exec(c, `truncate notifications, audit_logs, payment_transactions, suggestion_history, comparables, ai_jobs, media_assets, reports, orders, listings, refresh_tokens, users cascade`)
+	_, err := p.pool.Exec(c, `truncate ai_usage, ai_quota_limits, cart_items, checkouts, notifications, audit_logs, payment_transactions, suggestion_history, comparables, ai_jobs, media_assets, reports, orders, listings, refresh_tokens, users cascade`)
 	return err
 }
 
 func (p *Postgres) Close() { p.pool.Close() }
+
+// Ping kiểm tra kết nối CSDL (dùng cho giám sát sẵn sàng của backend).
+func (p *Postgres) Ping(c context.Context) error { return p.pool.Ping(c) }
 
 func (p *Postgres) migrate(c context.Context, fsys fs.FS) error {
 	if _, err := p.pool.Exec(c, `create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`); err != nil {
@@ -130,16 +133,25 @@ func logErr(op string, err error) {
 
 /* ---------- Users ---------- */
 
-const userCols = `id,name,email,password_hash,role,status,failed_logins,locked_until,created_at,token_version`
+const userCols = `id,name,email,password_hash,role,status,failed_logins,locked_until,created_at,token_version,terms_version,terms_accepted_at,phone,address,bio,avatar_key,age_confirmed_at,deleted_at`
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	var locked *time.Time
+	var locked, accepted, ageAt, deletedAt *time.Time
 	var role string
-	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &role, &u.Status, &u.FailedLogins, &locked, &u.CreatedAt, &u.TokenVersion)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &role, &u.Status, &u.FailedLogins, &locked, &u.CreatedAt, &u.TokenVersion, &u.TermsVersion, &accepted, &u.Phone, &u.Address, &u.Bio, &u.AvatarKey, &ageAt, &deletedAt)
 	u.Role = Role(role)
+	if ageAt != nil {
+		u.AgeConfirmedAt = *ageAt
+	}
+	if deletedAt != nil {
+		u.DeletedAt = *deletedAt
+	}
 	if locked != nil {
 		u.LockedUntil = *locked
+	}
+	if accepted != nil {
+		u.TermsAcceptedAt = *accepted
 	}
 	return u, mapErr(err)
 }
@@ -155,8 +167,8 @@ func (p *Postgres) CreateUser(u User) (User, error) {
 	c, cancel := ctx()
 	defer cancel()
 	u.ID, u.CreatedAt = NewID("u_"), time.Now()
-	_, err := p.pool.Exec(c, `insert into users (`+userCols+`) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		u.ID, u.Name, u.Email, u.PasswordHash, string(u.Role), u.Status, u.FailedLogins, nullTime(u.LockedUntil), u.CreatedAt, u.TokenVersion)
+	_, err := p.pool.Exec(c, `insert into users (`+userCols+`) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+		u.ID, u.Name, u.Email, u.PasswordHash, string(u.Role), u.Status, u.FailedLogins, nullTime(u.LockedUntil), u.CreatedAt, u.TokenVersion, u.TermsVersion, nullTime(u.TermsAcceptedAt), u.Phone, u.Address, u.Bio, u.AvatarKey, nullTime(u.AgeConfirmedAt), nullTime(u.DeletedAt))
 	if err != nil {
 		return User{}, mapErr(err)
 	}
@@ -178,8 +190,8 @@ func (p *Postgres) UserByID(id string) (User, error) {
 func (p *Postgres) UpdateUser(u User) error {
 	c, cancel := ctx()
 	defer cancel()
-	tag, err := p.pool.Exec(c, `update users set name=$2,status=$3,failed_logins=$4,locked_until=$5,password_hash=$6,token_version=$7 where id=$1`,
-		u.ID, u.Name, u.Status, u.FailedLogins, nullTime(u.LockedUntil), u.PasswordHash, u.TokenVersion)
+	tag, err := p.pool.Exec(c, `update users set name=$2,status=$3,failed_logins=$4,locked_until=$5,password_hash=$6,token_version=$7,terms_version=$8,terms_accepted_at=$9,phone=$10,address=$11,bio=$12,avatar_key=$13 where id=$1`,
+		u.ID, u.Name, u.Status, u.FailedLogins, nullTime(u.LockedUntil), u.PasswordHash, u.TokenVersion, u.TermsVersion, nullTime(u.TermsAcceptedAt), u.Phone, u.Address, u.Bio, u.AvatarKey)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -198,9 +210,9 @@ func (p *Postgres) ListUsers() []User {
 	var out []User
 	for rows.Next() {
 		var u User
-		var locked *time.Time
+		var locked, accepted *time.Time
 		var role string
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &role, &u.Status, &u.FailedLogins, &locked, &u.CreatedAt, &u.TokenVersion, &u.ListingCount); err != nil {
+		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &role, &u.Status, &u.FailedLogins, &locked, &u.CreatedAt, &u.TokenVersion, &u.TermsVersion, &accepted, &u.Phone, &u.Address, &u.Bio, &u.AvatarKey, &u.ListingCount); err != nil {
 			logErr("ListUsers.scan", err)
 			continue
 		}
@@ -212,13 +224,41 @@ func (p *Postgres) ListUsers() []User {
 
 /* ---------- Listings ---------- */
 
-const listingCols = `id,title,description,price,original_price,condition,location,category,icon,hashtags,seller_id,seller_name,status,ai_verdict,ai_score,ai_generated,created_at`
+const listingCols = `id,title,description,price,original_price,condition,location,category,icon,hashtags,seller_id,seller_name,status,ai_verdict,ai_score,ai_generated,created_at,image_keys`
 
 func scanListing(row pgx.Row) (Listing, error) {
 	var l Listing
 	err := row.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.OriginalPrice, &l.Condition, &l.Location, &l.Category,
-		&l.Icon, &l.Hashtags, &l.SellerID, &l.SellerName, &l.Status, &l.AIVerdict, &l.AIScore, &l.AIGenerated, &l.CreatedAt)
+		&l.Icon, &l.Hashtags, &l.SellerID, &l.SellerName, &l.Status, &l.AIVerdict, &l.AIScore, &l.AIGenerated, &l.CreatedAt, &l.ImageKeys)
 	return l, mapErr(err)
+}
+
+func (p *Postgres) SaveCategory(x Category) error {
+	c, cancel := ctx()
+	defer cancel()
+	_, err := p.pool.Exec(c, `insert into categories (value,label,icon) values ($1,$2,$3)
+		on conflict (value) do update set label=excluded.label, icon=excluded.icon`, x.Value, x.Label, x.Icon)
+	return mapErr(err)
+}
+
+func (p *Postgres) DeleteCategory(value string) error {
+	c, cancel := ctx()
+	defer cancel()
+	var used bool
+	if err := p.pool.QueryRow(c, `select exists(select 1 from listings where category=$1)`, value).Scan(&used); err != nil {
+		return mapErr(err)
+	}
+	if used {
+		return ErrConflict
+	}
+	tag, err := p.pool.Exec(c, `delete from categories where value=$1`, value)
+	if err != nil {
+		return mapErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (p *Postgres) Categories() []Category {
@@ -252,9 +292,9 @@ func (p *Postgres) CreateListing(l Listing) Listing {
 	if l.Hashtags == nil {
 		l.Hashtags = []string{}
 	}
-	_, err := p.pool.Exec(c, `insert into listings (`+listingCols+`,search_text) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+	_, err := p.pool.Exec(c, `insert into listings (`+listingCols+`,search_text) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
 		l.ID, l.Title, l.Description, l.Price, l.OriginalPrice, l.Condition, l.Location, l.Category, l.Icon, l.Hashtags,
-		l.SellerID, l.SellerName, l.Status, l.AIVerdict, l.AIScore, l.AIGenerated, l.CreatedAt, Fold(l.Title+" "+l.Description))
+		l.SellerID, l.SellerName, l.Status, l.AIVerdict, l.AIScore, l.AIGenerated, l.CreatedAt, nz(l.ImageKeys), Fold(l.Title+" "+l.Description))
 	logErr("CreateListing", err)
 	return l
 }
@@ -285,11 +325,23 @@ func (p *Postgres) ListListings(f ListFilter) []Listing {
 	default:
 		add(`status = ?`, status)
 	}
+	if f.SellerID != "" {
+		add(`seller_id = ?`, f.SellerID)
+	}
 	if f.Category != "" && f.Category != "all" {
 		add(`category = ?`, f.Category)
 	}
+	if f.PriceMin > 0 {
+		add(`price >= ?`, f.PriceMin)
+	}
+	if f.PriceMax > 0 {
+		add(`price <= ?`, f.PriceMax)
+	}
+	if f.Condition != "" {
+		add(`condition = ?`, f.Condition)
+	}
 	if q := Fold(strings.TrimSpace(f.Query)); q != "" {
-		add(`strpos(search_text, ?) > 0`, q)
+		add(`search_text like ? escape '\'`, "%"+likeEscape(q)+"%") // dùng được chỉ mục trigram (migration 016)
 	}
 	order := `created_at desc`
 	switch f.Sort {
@@ -320,8 +372,9 @@ func (p *Postgres) ListListings(f ListFilter) []Listing {
 func (p *Postgres) UpdateListing(l Listing) error {
 	c, cancel := ctx()
 	defer cancel()
-	tag, err := p.pool.Exec(c, `update listings set title=$2,description=$3,price=$4,status=$5,ai_verdict=$6,ai_score=$7,search_text=$8 where id=$1`,
-		l.ID, l.Title, l.Description, l.Price, l.Status, l.AIVerdict, l.AIScore, Fold(l.Title+" "+l.Description))
+	tag, err := p.pool.Exec(c, `update listings set title=$2,description=$3,price=$4,status=$5,ai_verdict=$6,ai_score=$7,search_text=$8,condition=$9,location=$10,hashtags=$11,original_price=$12,image_keys=$13 where id=$1`,
+		l.ID, l.Title, l.Description, l.Price, l.Status, l.AIVerdict, l.AIScore, Fold(l.Title+" "+l.Description),
+		l.Condition, l.Location, nz(l.Hashtags), l.OriginalPrice, nz(l.ImageKeys))
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -577,18 +630,48 @@ func (p *Postgres) AddAudit(a AuditLog) {
 	logErr("AddAudit", err)
 }
 
+func (p *Postgres) AuditsByTarget(prefix string) []AuditLog {
+	c, cancel := ctx()
+	defer cancel()
+	rows, err := p.pool.Query(c, `select id,actor_id,action,target,created_at from audit_logs where starts_with(target,$1) order by created_at desc limit 200`, prefix)
+	if err != nil {
+		logErr("AuditsByTarget", err)
+		return nil
+	}
+	defer rows.Close()
+	var out []AuditLog
+	for rows.Next() {
+		var a AuditLog
+		if rows.Scan(&a.ID, &a.ActorID, &a.Action, &a.Target, &a.CreatedAt) == nil {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 func (p *Postgres) Stats() Stats {
 	c, cancel := ctx()
 	defer cancel()
 	var s Stats
 	err := p.pool.QueryRow(c, `select
 	  (select count(*) from users),
-	  (select count(*) from listings where status='pending_review'),
+	  (select count(*) from listings where status='removed'),
 	  (select count(*) from reports where status<>'done'),
 	  (select coalesce(sum(amount),0) from orders where status in ('paid','shipping','delivered'))`).
-		Scan(&s.Users, &s.PendingListing, &s.OpenReports, &s.Revenue)
+		Scan(&s.Users, &s.RemovedListing, &s.OpenReports, &s.Revenue)
 	logErr("Stats", err)
 	return s
 }
 
 var _ Repo = (*Postgres)(nil)
+
+func nz(h []string) []string {
+	if h == nil {
+		return []string{}
+	}
+	return h
+}
+
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}

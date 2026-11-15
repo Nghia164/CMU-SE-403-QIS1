@@ -1,25 +1,34 @@
-import Link from 'next/link';
+import Link from '@/components/ClientLink';
 import { Suspense } from 'react';
 import { listCategories, listListings, type SortKey } from '@/lib/api';
 import { Button } from '@/components/ds';
+import { Filters } from '@/components/Filters';
 import { ListingGrid } from '@/components/ListingGrid';
-import { SortSelect } from '@/components/SortSelect';
 
 interface HomeProps {
-  searchParams: { q?: string; cat?: string; sort?: string };
+  searchParams: Promise<{ q?: string; cat?: string; sort?: string; condition?: string; min?: string; max?: string; page?: string }>; // Next 15+: searchParams là Promise
 }
 
 export default async function HomePage({ searchParams }: HomeProps) {
-  const cat = searchParams.cat ?? 'all';
-  const q = searchParams.q ?? '';
-  const sort = (['price-asc', 'price-desc'].includes(searchParams.sort ?? '') ? searchParams.sort : 'newest') as SortKey;
-  const [categories, listings] = await Promise.all([listCategories(), listListings({ q, cat, sort })]);
+  const sp = await searchParams;
+  const cat = sp.cat ?? 'all';
+  const q = sp.q ?? '';
+  const sort = (['price_asc', 'price_desc'].includes(sp.sort ?? '') ? sp.sort : 'newest') as SortKey;
+  const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1);
+  const priceMin = parseInt(sp.min ?? '', 10) || undefined;
+  const priceMax = parseInt(sp.max ?? '', 10) || undefined;
 
-  const hrefFor = (value: string) => {
+  const [categories, result] = await Promise.all([
+    listCategories(),
+    listListings({ q, cat, sort, condition: sp.condition, priceMin, priceMax, page }),
+  ]);
+  const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
+
+  // Giữ nguyên mọi bộ lọc khi đổi danh mục hoặc trang
+  const hrefWith = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    if (q) p.set('q', q);
-    if (value !== 'all') p.set('cat', value);
-    if (sort !== 'newest') p.set('sort', sort);
+    const merged: Record<string, string | undefined> = { q, cat: cat === 'all' ? undefined : cat, sort: sort === 'newest' ? undefined : sort, condition: sp.condition, min: sp.min, max: sp.max, ...over };
+    for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return '/' + (p.toString() ? `?${p}` : '');
   };
 
@@ -43,7 +52,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             icon={c.icon}
             variant={cat === c.value ? 'primary' : 'secondary'}
             as={Link}
-            href={hrefFor(c.value)}
+            href={hrefWith({ cat: c.value === 'all' ? undefined : c.value, page: undefined })}
             aria-current={cat === c.value ? 'true' : undefined}
             className="chip"
           >
@@ -52,18 +61,42 @@ export default async function HomePage({ searchParams }: HomeProps) {
         ))}
       </nav>
 
+      <Suspense fallback={null}>
+        <Filters />
+      </Suspense>
+
       <div className="list-head">
         <h2>
-          {q ? `Kết quả cho “${q}”` : 'Tin mới gần bạn'} <span className="muted small">· {listings.length} tin</span>
+          {q ? `Kết quả cho “${q}”` : 'Tin mới gần bạn'} <span className="muted small">· {result.total} tin</span>
         </h2>
-        <div className="sort">
-          <Suspense fallback={null}>
-            <SortSelect value={sort} />
-          </Suspense>
-        </div>
       </div>
 
-      <ListingGrid items={listings} />
+      <ListingGrid
+        items={result.items}
+        empty={q || sp.condition || priceMin || priceMax ? 'Không có tin nào khớp. Thử bỏ bớt bộ lọc hoặc đổi từ khóa.' : undefined}
+      />
+
+      {pages > 1 && (
+        <nav className="pager" aria-label="Phân trang">
+          {page > 1 ? (
+            <Button variant="secondary" size="sm" icon="chevron-left" as={Link} href={hrefWith({ page: String(page - 1) })}>
+              Trang trước
+            </Button>
+          ) : (
+            <span />
+          )}
+          <span className="muted small">
+            Trang {page} / {pages}
+          </span>
+          {page < pages ? (
+            <Button variant="secondary" size="sm" iconRight="chevron-right" as={Link} href={hrefWith({ page: String(page + 1) })}>
+              Trang sau
+            </Button>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
     </div>
   );
 }
