@@ -204,6 +204,8 @@ export function Audit() {
 
 /* ---------- AI: chất lượng và hạn mức ---------- */
 const pct = (x?: number) => (x === undefined || x === null ? '—' : `${(x * 100).toFixed(0)}%`);
+// success_rate của /admin/ai/stats là phần trăm (0 đến 100), khác các tỷ lệ khác là phân số (0 đến 1).
+const pctPoints = (x?: number) => (x === undefined || x === null ? '—' : `${x.toFixed(0)}%`);
 const signed = (x?: number) => (x === undefined || x === null ? '—' : `${x > 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
 
 export function AiPanel() {
@@ -256,7 +258,7 @@ export function AiPanel() {
         <ErrorLine message={stats.error} />
         <div className="kpis">
           <StatCard icon="sparkles" label="Lượt gợi ý" value={String(s?.total ?? 0)} hint={`${s?.ai_listings ?? 0} tin dùng AI`} />
-          <StatCard icon="circle-check" label="Thành công" value={pct(s?.success_rate)} hint={`${s?.succeeded ?? 0} thành công, ${s?.failed ?? 0} lỗi`} />
+          <StatCard icon="circle-check" label="Thành công" value={pctPoints(s?.success_rate)} hint={`${s?.succeeded ?? 0} thành công, ${s?.failed ?? 0} lỗi`} />
           <StatCard icon="gauge" label="Độ tin cậy trung bình" value={s?.avg_confidence !== undefined ? `${Math.round(s.avg_confidence)}%` : '—'} />
           <StatCard icon="tag" label="Tin có giá AI" value={String(q?.with_price ?? 0)} hint={`phủ ${pct(q?.price_coverage)}`} />
         </div>

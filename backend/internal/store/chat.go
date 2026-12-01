@@ -94,7 +94,10 @@ func (m *Memory) AddMessage(msg Message) (Message, error) {
 	if m.msgs == nil {
 		m.msgs = map[string][]Message{}
 	}
-	msg.ID, msg.CreatedAt = NewID("m_"), time.Now()
+	msg.ID = NewID("m_")
+	if msg.CreatedAt.IsZero() {
+		msg.CreatedAt = time.Now()
+	}
 	m.msgs[c.ID] = append(m.msgs[c.ID], msg)
 	c.LastMessage, c.UpdatedAt = msg.Body, msg.CreatedAt
 	m.convs[c.ID] = c
@@ -175,8 +178,8 @@ func (p *Postgres) AddMessage(msg Message) (Message, error) {
 		return Message{}, mapErr(err)
 	}
 	defer tx.Rollback(c)
-	if err := tx.QueryRow(c, `insert into messages (id,conversation_id,sender_id,body) values ($1,$2,$3,$4) returning created_at`,
-		msg.ID, msg.ConvID, msg.SenderID, msg.Body).Scan(&msg.CreatedAt); err != nil {
+	if err := tx.QueryRow(c, `insert into messages (id,conversation_id,sender_id,body,created_at) values ($1,$2,$3,$4,coalesce($5::timestamptz, now())) returning created_at`,
+		msg.ID, msg.ConvID, msg.SenderID, msg.Body, nullTime(msg.CreatedAt)).Scan(&msg.CreatedAt); err != nil {
 		return Message{}, mapErr(err)
 	}
 	if _, err := tx.Exec(c, `update conversations set last_message=$2, updated_at=$3 where id=$1`, msg.ConvID, msg.Body, msg.CreatedAt); err != nil {

@@ -165,14 +165,19 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?đặt ADMIN_EMAIL trong .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?đặt ADMIN_PASSWORD trong .env}
       SEED_DEMO: "false"
+      SEED_SHOWCASE: ${SEED_SHOWCASE:-true}                  # bản demo bật sẵn: nạp dữ liệu trình diễn (chợ trông đã hoạt động lâu); đặt false khi có người dùng thật
+      SEED_SHOWCASE_PASSWORD: ${SEED_SHOWCASE_PASSWORD:-}    # mật khẩu chung của tài khoản mẫu; trống = ngẫu nhiên, chỉ Admin xem được
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-10}
+      AI_WORKERS: ${AI_WORKERS:-4}
+      AI_JOB_TIMEOUT: ${AI_JOB_TIMEOUT:-2m}
       # Không truyền các biến R2_* thì upload ảnh dùng URL giả; không truyền SMTP_* thì email chỉ ghi vào log.
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_BUCKET: ${R2_BUCKET:-}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-}   # địa chỉ công khai của API (https://api.<tên-miền>); chưa có R2 thì ảnh được phục vụ ở <API_PUBLIC_URL>/media
       MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}   # tên miền CDN của bucket (https://img.<tên-miền>); thiếu thì tin không hiện ảnh
       CLAMAV_ADDR: ${CLAMAV_ADDR:-}   # rỗng = không quét mã độc ảnh; bật profile "scan" rồi đặt clamav:3310
       PUSH_ENABLED: ${PUSH_ENABLED:-false}   # true = gửi thông báo đẩy tới app di động qua Expo Push Service

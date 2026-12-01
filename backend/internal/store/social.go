@@ -122,7 +122,10 @@ func (m *Memory) AddReview(r Review) (Review, error) {
 			return Review{}, ErrConflict
 		}
 	}
-	r.ID, r.CreatedAt = NewID("rv_"), time.Now()
+	r.ID = NewID("rv_")
+	if r.CreatedAt.IsZero() {
+		r.CreatedAt = time.Now()
+	}
 	m.reviews = append(m.reviews, r)
 	return r, nil
 }
@@ -180,8 +183,8 @@ func (p *Postgres) AddReview(r Review) (Review, error) {
 	c, cancel := ctx()
 	defer cancel()
 	r.ID = NewID("rv_")
-	err := p.pool.QueryRow(c, `insert into reviews (id,order_id,seller_id,buyer_id,buyer_name,rating,comment) values ($1,$2,$3,$4,$5,$6,$7) returning created_at`,
-		r.ID, r.OrderID, r.SellerID, r.BuyerID, r.BuyerName, r.Rating, r.Comment).Scan(&r.CreatedAt)
+	err := p.pool.QueryRow(c, `insert into reviews (id,order_id,seller_id,buyer_id,buyer_name,rating,comment,created_at) values ($1,$2,$3,$4,$5,$6,$7,coalesce($8::timestamptz, now())) returning created_at`,
+		r.ID, r.OrderID, r.SellerID, r.BuyerID, r.BuyerName, r.Rating, r.Comment, nullTime(r.CreatedAt)).Scan(&r.CreatedAt)
 	if err != nil {
 		return Review{}, mapErr(err)
 	}

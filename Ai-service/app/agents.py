@@ -58,6 +58,7 @@ class Context:
     pricing: Pricing | None = None
     content: Content | None = None
     warnings: list[str] = field(default_factory=list)
+    deadline: float | None = None  # time.monotonic() của hạn chót cả pipeline; agent gọi LLM phải tôn trọng
 
 
 class Agent(Protocol):
@@ -110,7 +111,7 @@ class VisionAgent:
         out = generate_validated(
             self.llm,
             VISION_PROMPT.format(cats=", ".join(CATEGORIES), wears=", ".join(WEARS), hint=req.hint or "(không có)"),
-            VisionOut, ctx.images, retries=self.retries, backoff=self.backoff, **kw,
+            VisionOut, ctx.images, retries=self.retries, backoff=self.backoff, deadline=ctx.deadline, **kw,
         )
         p = Product(**out.model_dump())
         # Người bán đã sửa thông tin nhận diện (UC.09): ưu tiên bản của người bán, độ tin cậy là 100.
@@ -416,6 +417,6 @@ class ContentAgent:
             self.llm,
             CONTENT_PROMPT.format(name=p.name, category=p.category, brand=p.brand or "chưa rõ", model=p.model or "chưa rõ",
                                   wear=p.wear, price=price, variant=ctx.variant),
-            ContentOut, (), retries=self.retries, backoff=self.backoff, **kw,
+            ContentOut, (), retries=self.retries, backoff=self.backoff, deadline=ctx.deadline, **kw,
         )
         ctx.content = Content(out.titles, out.descriptions, out.hashtags, out.post_time)

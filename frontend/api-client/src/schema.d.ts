@@ -1394,6 +1394,7 @@ export interface components {
             total?: number;
             succeeded?: number;
             failed?: number;
+            /** @description Tỷ lệ job thành công theo phần trăm (0 đến 100, một chữ số thập phân), khác các tỷ lệ khác là phân số 0 đến 1 */
             success_rate?: number;
             avg_confidence?: number;
             ai_listings?: number;

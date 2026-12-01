@@ -166,7 +166,12 @@ func nullTime(t time.Time) *time.Time {
 func (p *Postgres) CreateUser(u User) (User, error) {
 	c, cancel := ctx()
 	defer cancel()
-	u.ID, u.CreatedAt = NewID("u_"), time.Now()
+	if u.ID == "" {
+		u.ID = NewID("u_")
+	}
+	if u.CreatedAt.IsZero() {
+		u.CreatedAt = time.Now()
+	}
 	_, err := p.pool.Exec(c, `insert into users (`+userCols+`) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
 		u.ID, u.Name, u.Email, u.PasswordHash, string(u.Role), u.Status, u.FailedLogins, nullTime(u.LockedUntil), u.CreatedAt, u.TokenVersion, u.TermsVersion, nullTime(u.TermsAcceptedAt), u.Phone, u.Address, u.Bio, u.AvatarKey, nullTime(u.AgeConfirmedAt), nullTime(u.DeletedAt))
 	if err != nil {
@@ -398,7 +403,12 @@ func scanOrder(row pgx.Row) (Order, error) {
 func (p *Postgres) CreateOrder(o Order) Order {
 	c, cancel := ctx()
 	defer cancel()
-	o.ID, o.CreatedAt = NewID("DH-"), time.Now()
+	if o.ID == "" {
+		o.ID = NewID("DH-")
+	}
+	if o.CreatedAt.IsZero() {
+		o.CreatedAt = time.Now()
+	}
 	if o.Events == nil {
 		o.Events = map[string]time.Time{}
 	}
@@ -462,7 +472,13 @@ func scanReport(row pgx.Row) (Report, error) {
 func (p *Postgres) CreateReport(r Report) Report {
 	c, cancel := ctx()
 	defer cancel()
-	r.ID, r.CreatedAt, r.Status = NewID("BC-"), time.Now(), "new"
+	if r.ID == "" {
+		r.ID = NewID("BC-")
+	}
+	if r.CreatedAt.IsZero() {
+		r.CreatedAt = time.Now()
+	}
+	r.Status = "new"
 	_, err := p.pool.Exec(c, `insert into reports (id,reporter_id,target_type,target_id,target_title,reason,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
 		r.ID, r.ReporterID, r.TargetType, r.TargetID, r.TargetTitle, r.Reason, r.Status, r.CreatedAt)
 	logErr("CreateReport", err)
@@ -558,7 +574,10 @@ func (p *Postgres) RevokeTokens(userID, kind string) {
 func (p *Postgres) AddNotification(n Notification) Notification {
 	c, cancel := ctx()
 	defer cancel()
-	n.ID, n.CreatedAt, n.Read = NewID("n_"), time.Now(), false
+	n.ID = NewID("n_")
+	if n.CreatedAt.IsZero() {
+		n.CreatedAt = time.Now()
+	}
 	_, err := p.pool.Exec(c, `insert into notifications (id,user_id,kind,title,body,link,created_at) values ($1,$2,$3,$4,$5,$6,$7)`,
 		n.ID, n.UserID, n.Kind, n.Title, n.Body, n.Link, n.CreatedAt)
 	logErr("AddNotification", err)
@@ -626,7 +645,7 @@ func (p *Postgres) Job(id string) (AIJob, error) {
 func (p *Postgres) AddAudit(a AuditLog) {
 	c, cancel := ctx()
 	defer cancel()
-	_, err := p.pool.Exec(c, `insert into audit_logs (id,actor_id,action,target) values ($1,$2,$3,$4)`, NewID("a_"), a.ActorID, a.Action, a.Target)
+	_, err := p.pool.Exec(c, `insert into audit_logs (id,actor_id,action,target,created_at) values ($1,$2,$3,$4,coalesce($5::timestamptz, now()))`, NewID("a_"), a.ActorID, a.Action, a.Target, nullTime(a.CreatedAt))
 	logErr("AddAudit", err)
 }
 

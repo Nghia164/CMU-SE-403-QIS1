@@ -42,6 +42,11 @@ def extract_json(text: str) -> Any:
         raise
 
 
+def _out_of_time(deadline: float | None, need: float) -> bool:
+    """True nếu có hạn chót và thời gian còn lại ít hơn `need` giây."""
+    return deadline is not None and deadline - time.monotonic() < need
+
+
 def generate_validated(
     llm: LLMProvider,
     prompt: str,
@@ -51,10 +56,19 @@ def generate_validated(
     retries: int = 3,
     backoff: float = 1.0,
     sleep: Callable[[float], None] = time.sleep,
+    deadline: float | None = None,
+    min_remaining: float = 5.0,
 ) -> T:
-    """Gọi mô hình và kiểm tra schema. Sai định dạng hoặc lỗi tạm thì thử lại (giãn cách tăng dần)."""
+    """Gọi mô hình và kiểm tra schema. Sai định dạng hoặc lỗi tạm thì thử lại (giãn cách tăng dần).
+
+    `deadline` (time.monotonic) là hạn chót của cả pipeline: không bắt đầu lần thử lại, và không chờ giãn cách,
+    nếu thời gian còn lại ít hơn `min_remaining`. Nhờ vậy hạn chót có hiệu lực cả bên trong một agent (trước đây
+    chỉ kiểm tra giữa các agent, nên 3 lần thử x timeout 40 giây có thể vượt xa hạn chót và giữ worker hàng phút).
+    """
     feedback = ""
     for attempt in range(retries):
+        if attempt > 0 and _out_of_time(deadline, min_remaining):
+            raise AIError("timeout", "Quá thời hạn xử lý gợi ý.", 504, False)
         try:
             raw = llm.generate(prompt + feedback, images)
             return model.model_validate(extract_json(raw))
@@ -64,7 +78,10 @@ def generate_validated(
         except ValueError as e:  # gồm JSONDecodeError và pydantic.ValidationError
             feedback = f"\n\nLần trước đầu ra không hợp lệ ({str(e)[:200]}). Chỉ trả về JSON đúng định dạng yêu cầu."
         if attempt < retries - 1:
-            sleep(backoff * (2**attempt))
+            wait = backoff * (2**attempt)
+            if _out_of_time(deadline, wait + min_remaining):
+                raise AIError("timeout", "Quá thời hạn xử lý gợi ý.", 504, False)
+            sleep(wait)
     raise AIError("llm_failed", "Mô hình không trả về kết quả hợp lệ.", 502, True)
 
 

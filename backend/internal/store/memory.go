@@ -78,7 +78,12 @@ func (m *Memory) CreateUser(u User) (User, error) {
 			return User{}, ErrConflict
 		}
 	}
-	u.ID, u.CreatedAt = NewID("u_"), time.Now()
+	if u.ID == "" {
+		u.ID = NewID("u_")
+	}
+	if u.CreatedAt.IsZero() {
+		u.CreatedAt = time.Now()
+	}
 	m.users[u.ID] = u
 	return u, nil
 }
@@ -248,7 +253,12 @@ func (m *Memory) UpdateListing(l Listing) error {
 func (m *Memory) CreateOrder(o Order) Order {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	o.ID, o.CreatedAt = NewID("DH-"), time.Now()
+	if o.ID == "" {
+		o.ID = NewID("DH-")
+	}
+	if o.CreatedAt.IsZero() {
+		o.CreatedAt = time.Now()
+	}
 	m.orders[o.ID] = o
 	return o
 }
@@ -308,7 +318,13 @@ func (m *Memory) AllOrders() []Order {
 func (m *Memory) CreateReport(r Report) Report {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	r.ID, r.CreatedAt, r.Status = NewID("BC-"), time.Now(), "new"
+	if r.ID == "" {
+		r.ID = NewID("BC-")
+	}
+	if r.CreatedAt.IsZero() {
+		r.CreatedAt = time.Now()
+	}
+	r.Status = "new"
 	r.Count = 1
 	for id, x := range m.reports {
 		if x.TargetType == r.TargetType && x.TargetID == r.TargetID && x.Status != "done" {
@@ -372,7 +388,10 @@ func (m *Memory) Job(id string) (AIJob, error) {
 func (m *Memory) AddAudit(a AuditLog) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	a.ID, a.CreatedAt = NewID("a_"), time.Now()
+	a.ID = NewID("a_")
+	if a.CreatedAt.IsZero() {
+		a.CreatedAt = time.Now()
+	}
 	m.audits = append(m.audits, a)
 }
 
@@ -446,7 +465,10 @@ func (m *Memory) RevokeTokens(userID, kind string) {
 func (m *Memory) AddNotification(n Notification) Notification {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n.ID, n.CreatedAt, n.Read = NewID("n_"), time.Now(), false
+	n.ID = NewID("n_")
+	if n.CreatedAt.IsZero() {
+		n.CreatedAt = time.Now()
+	}
 	m.notifs = append(m.notifs, n)
 	return n
 }

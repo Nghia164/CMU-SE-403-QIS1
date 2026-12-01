@@ -122,3 +122,30 @@ func TestSuggestWithProgressReportsFailure(t *testing.T) {
 		t.Fatal("phải lỗi khi job FAILED")
 	}
 }
+
+// R12: 504 nghĩa là AI Service đã quá hạn chót; thử lại chỉ chờ thêm và đốt hạn mức, nên không thử lại.
+func TestHTTPClientDoesNotRetryGatewayTimeout(t *testing.T) {
+	var n int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&n, 1)
+		w.WriteHeader(504)
+	}))
+	defer srv.Close()
+	c := NewHTTPClient(srv.URL, "")
+	c.Backoff = time.Millisecond
+	if _, err := c.Suggest(context.Background(), Input{ImageKeys: []string{"k"}}); err == nil {
+		t.Fatal("phải lỗi")
+	}
+	if n != 1 {
+		t.Fatalf("lỗi 504 không được thử lại, số lần gọi = %d", n)
+	}
+}
+
+func TestRetryableStatus(t *testing.T) {
+	for s, want := range map[int]bool{200: false, 400: false, 422: false, 429: true, 500: true, 502: true, 503: true, 504: false} {
+		if retryableStatus(s) != want {
+			t.Fatalf("retryableStatus(%d) = %v, muốn %v", s, !want, want)
+		}
+	}
+}
+

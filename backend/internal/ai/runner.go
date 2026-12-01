@@ -17,6 +17,8 @@ type Runner struct {
 	delay time.Duration
 	queue Queue
 
+	jobTimeout time.Duration // thời gian tối đa một job được chiếm worker (mặc định defaultJobTimeout)
+
 	succeeded, failed atomic.Int64 // job đã xong, cho /metrics
 }
 
@@ -29,9 +31,31 @@ func (r *Runner) Stats(ctx context.Context) (succeeded, failed, queued int64) {
 	return r.succeeded.Load(), r.failed.Load(), queued
 }
 
-// NewRunner chạy `workers` worker cho tới khi ctx bị huỷ.
-func NewRunner(ctx context.Context, repo store.Repo, c Client, q Queue, stepDelay time.Duration, workers int) *Runner {
-	r := &Runner{repo: repo, ai: c, delay: stepDelay, queue: q}
+// defaultJobTimeout phải lớn hơn hạn chót của AI Service (DEADLINE_SECONDS, mặc định 55 giây) cộng một lần gọi LLM
+// (timeout 40 giây): nếu nhỏ hơn thì backend bỏ cuộc trong khi AI Service vẫn chạy tiếp và đốt hạn mức Gemini.
+const defaultJobTimeout = 2 * time.Minute
+
+// RunnerOption chỉnh Runner khi tạo (tùy chọn, không bắt buộc).
+type RunnerOption func(*Runner)
+
+// WithJobTimeout đặt thời gian tối đa một job được chiếm worker (AI_JOB_TIMEOUT).
+func WithJobTimeout(d time.Duration) RunnerOption {
+	return func(r *Runner) {
+		if d > 0 {
+			r.jobTimeout = d
+		}
+	}
+}
+
+// NewRunner chạy `workers` worker (tối thiểu 1) cho tới khi ctx bị huỷ.
+func NewRunner(ctx context.Context, repo store.Repo, c Client, q Queue, stepDelay time.Duration, workers int, opts ...RunnerOption) *Runner {
+	r := &Runner{repo: repo, ai: c, delay: stepDelay, queue: q, jobTimeout: defaultJobTimeout}
+	for _, o := range opts {
+		o(r)
+	}
+	if workers < 1 {
+		workers = 1
+	}
 	for i := 0; i < workers; i++ {
 		go r.work(ctx)
 	}
@@ -106,7 +130,7 @@ func (r *Runner) run(t task) {
 		return
 	}
 	j.Status = "RUNNING"
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), r.jobTimeout)
 	defer cancel()
 
 	type out struct {
