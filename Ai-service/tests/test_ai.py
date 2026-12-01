@@ -462,3 +462,29 @@ def test_llm_provider_is_swappable_without_touching_agents():
     orch = build_orchestrator(s, OtherModel(), FakeStore(), NullGateway(), MemoryCache())
     assert [type(a).__name__ for a in orch.agents][:1] == ["VisionAgent"]
     assert any(getattr(a, "llm", None).__class__.__name__ == "OtherModel" for a in orch.agents)
+
+
+def test_generate_validated_respects_deadline():
+    """Hạn chót có hiệu lực bên trong một agent: hết giờ thì không thử lại nữa (R12)."""
+    import time as _t
+    from app.agents import VisionOut
+    calls = []
+
+    class Slow:
+        name = "slow"
+
+        def generate(self, prompt, images=()):
+            calls.append(1)
+            raise AIError("llm_failed", "chậm", 502, True)
+
+    sleeps = []
+    # còn 100 giây: thử đủ 3 lần
+    with pytest.raises(AIError):
+        generate_validated(Slow(), "p", VisionOut, retries=3, sleep=sleeps.append, deadline=_t.monotonic() + 100)
+    assert len(calls) == 3
+    # chỉ còn 2 giây (< min_remaining 5): chỉ thử một lần rồi báo timeout, không chờ giãn cách
+    calls.clear(); sleeps.clear()
+    with pytest.raises(AIError) as ei:
+        generate_validated(Slow(), "p", VisionOut, retries=3, sleep=sleeps.append, deadline=_t.monotonic() + 2)
+    assert ei.value.code == "timeout" and ei.value.status == 504 and not ei.value.retryable
+    assert len(calls) == 1 and sleeps == []

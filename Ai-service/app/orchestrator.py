@@ -44,8 +44,8 @@ class Orchestrator:
             log.info("suggest trace=%s images=%d cache=hit ms=%d", trace_id, len(images), (time.monotonic() - t0) * 1000)
             return r.model_copy(update={"trace_id": trace_id, "cached": True})
 
-        ctx = Context(req=req, trace_id=trace_id, job_id=job_id, images=images)
         deadline = t0 + self.s.deadline_seconds
+        ctx = Context(req=req, trace_id=trace_id, job_id=job_id, images=images, deadline=deadline)
         for i, agent in enumerate(self.agents):
             if time.monotonic() > deadline:
                 raise AIError("timeout", "Quá thời hạn xử lý gợi ý.", 504, True)

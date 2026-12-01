@@ -227,6 +227,10 @@ const maxBodyBytes = 1 << 20
 
 func limitBody() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/media/") { // ảnh tải lên có giới hạn riêng (devmedia: 6 MB)
+			c.Next()
+			return
+		}
 		if c.Request.Body != nil {
 			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
 		}

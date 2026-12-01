@@ -218,7 +218,7 @@ function Overview({ go }: { go: (s: Section) => void }) {
       </div>
       <div className="kpis">
         <StatCard icon="sparkles" label="Lượt gợi ý AI" value={String(ai.data?.total ?? 0)} hint={`${ai.data?.ai_listings ?? 0} tin dùng AI`} />
-        <StatCard icon="circle-check" label="AI thành công" value={ai.data?.success_rate !== undefined ? `${Math.round(ai.data.success_rate * 100)}%` : '—'} />
+        <StatCard icon="circle-check" label="AI thành công" value={ai.data?.success_rate !== undefined ? `${Math.round(ai.data.success_rate)}%` : '—'} />
         <Card className="graf">
           <Icon name="activity" size={20} />
           <div className="grow">

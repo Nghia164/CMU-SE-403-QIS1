@@ -47,7 +47,10 @@ func NewHTTPClient(url, token string) *HTTPClient {
 		br: breaker.New("ai-service", 5, 30*time.Second)}
 }
 
-// retryable: lỗi mạng, 429 và 5xx là lỗi tạm; 4xx khác không thử lại.
+// retryable: lỗi mạng, 429 và 5xx là lỗi tạm; 4xx khác không thử lại. 504 là ngoại lệ: AI Service trả 504 khi đã quá
+// hạn chót của pipeline (hoặc proxy hết thời gian chờ), thử lại chỉ chờ thêm và đốt hạn mức Gemini (R12).
+func retryableStatus(s int) bool { return s == 429 || (s >= 500 && s != 504) }
+
 type httpErr struct {
 	status    int
 	retryable bool
@@ -112,7 +115,7 @@ func (c *HTTPClient) once(ctx context.Context, in Input) (*store.AIResult, error
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		s := resp.StatusCode
-		return nil, &httpErr{status: s, retryable: s == 429 || s >= 500}
+		return nil, &httpErr{status: s, retryable: retryableStatus(s)}
 	}
 	var out store.AIResult
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
@@ -163,7 +166,7 @@ func (c *HTTPClient) do(ctx context.Context, method, path string, payload any, o
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
-		return resp.StatusCode, &httpErr{status: resp.StatusCode, retryable: resp.StatusCode == 429 || resp.StatusCode >= 500}
+		return resp.StatusCode, &httpErr{status: resp.StatusCode, retryable: retryableStatus(resp.StatusCode)}
 	}
 	return resp.StatusCode, json.NewDecoder(resp.Body).Decode(out)
 }

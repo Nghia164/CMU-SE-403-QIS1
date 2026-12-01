@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"masm/backend/internal/ai"
 	"masm/backend/internal/config"
+	"masm/backend/internal/devmedia"
 	"masm/backend/internal/httpapi"
 	"masm/backend/internal/notify"
 	"masm/backend/internal/push"
@@ -50,13 +52,24 @@ func main() {
 		log.Println("CẢNH BÁO: dùng kho RAM, dữ liệu mất khi khởi động lại (đặt DATABASE_URL để dùng Postgres).")
 	}
 	store.Seed(repo, cfg.AdminEmail, cfg.AdminPassword, cfg.SeedDemo)
+	if cfg.SeedShowcase {
+		// Chạy nền: trên Postgres từ xa mất vài chục giây, không được chặn khởi động. Idempotent nên chạy lại vô hại.
+		go func() {
+			if _, ok, err := store.SeedShowcase(repo, cfg.AdminEmail, cfg.SeedShowcasePassword); err != nil {
+				log.Println("dữ liệu trình diễn:", err)
+			} else if !ok {
+				log.Println("dữ liệu trình diễn: đã có, bỏ qua")
+			}
+		}()
+	}
 
 	var client ai.Client = ai.Stub{}
 	if cfg.AIServiceURL != "" {
 		client = ai.NewHTTPClient(cfg.AIServiceURL, cfg.AIServiceToken)
 	}
-	var up storage.Presigner = storage.Fake{BaseURL: "http://localhost:9000/fake-r2"}
-	var objects storage.Objects // nil khi chưa có R2: /uploads/complete trả 503
+	var up storage.Presigner
+	var objects storage.Objects
+	var extraRoutes func(*gin.Engine)
 	if cfg.R2AccountID != "" && cfg.R2Bucket != "" {
 		r2, err := storage.NewR2(storage.R2Config{AccountID: cfg.R2AccountID, AccessKeyID: cfg.R2AccessKeyID, SecretAccessKey: cfg.R2SecretKey, Bucket: cfg.R2Bucket})
 		if err != nil {
@@ -65,7 +78,10 @@ func main() {
 		up = r2
 		objects = storage.NewGuard(r2) // ngắt mạch khi R2 lỗi liên tiếp (G9)
 	} else {
-		log.Println("CẢNH BÁO: chưa cấu hình R2, upload ảnh dùng URL giả.")
+		// Chưa có R2: backend tự nhận và phục vụ ảnh ở /media (RAM, mất khi khởi động lại; chỉ cho dev và demo).
+		dm := devmedia.New(strings.TrimRight(cfg.APIPublicURL, "/") + "/media")
+		up, objects, extraRoutes = dm, dm, dm.Register
+		log.Println("CẢNH BÁO: chưa cấu hình R2, ảnh tải lên lưu trong RAM của backend và phục vụ ở", cfg.APIPublicURL+"/media (chỉ cho dev/demo).")
 	}
 	store.MediaBaseURL = cfg.MediaBaseURL
 	if cfg.R2AccountID != "" && cfg.MediaBaseURL == "" {
@@ -100,7 +116,7 @@ func main() {
 	}
 	repo = nrepo
 	go store.RunPurge(appCtx, repo, 6*time.Hour) // C29: bản nháp 30 ngày, gợi ý AI 180 ngày, token hết hạn 7 ngày
-	runner := ai.NewRunner(appCtx, repo, client, queue, cfg.AIStepDelay, 4)
+	runner := ai.NewRunner(appCtx, repo, client, queue, cfg.AIStepDelay, cfg.AIWorkers, ai.WithJobTimeout(cfg.AIJobTimeout))
 
 	api := httpapi.New(cfg, repo, runner, up, lim)
 	api.SetHub(hub)
@@ -108,6 +124,7 @@ func main() {
 	if objects != nil {
 		api.SetObjects(objects)
 	}
+	api.SetExtraRoutes(extraRoutes)
 	if cfg.ClamAVAddr != "" {
 		api.SetScanner(scan.ClamAV{Addr: cfg.ClamAVAddr})
 		log.Println("quét mã độc ảnh bằng ClamAV tại", cfg.ClamAVAddr)

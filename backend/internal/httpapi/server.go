@@ -20,6 +20,7 @@ import (
 )
 
 type Server struct {
+	extraRoutes func(*gin.Engine)
 	dbDown atomic.Bool // CSDL không kết nối được (dbhealth.go)
 	cfg    config.Config
 	repo   store.Repo
@@ -57,6 +58,9 @@ func New(cfg config.Config, repo store.Repo, runner *ai.Runner, up storage.Presi
 func (s *Server) Router() *gin.Engine {
 	r := gin.New()
 	r.Use(requestID(), accessLog(), gin.Recovery(), securityHeaders(), limitBody(), s.cors(), s.m.middleware())
+	if s.extraRoutes != nil {
+		s.extraRoutes(r)
+	}
 
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) }) // còn sống (liveness)
 	// Sẵn sàng phục vụ (readiness): 503 khi CSDL hỏng. Dùng cho giám sát, không dùng làm điều kiện khởi động lại.
@@ -198,6 +202,9 @@ func (s *Server) cors() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// SetExtraRoutes gắn thêm route ngoài API (kho ảnh cục bộ /media khi chưa có R2, xem gói devmedia).
+func (s *Server) SetExtraRoutes(f func(*gin.Engine)) { s.extraRoutes = f }
 
 // SetHub bật thông báo realtime (SSE).
 func (s *Server) SetHub(h notify.Hub) { s.hub = h }
