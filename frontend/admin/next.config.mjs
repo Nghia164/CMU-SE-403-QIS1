@@ -30,7 +30,8 @@ const nextConfig = {
   // Cho phép biên dịch component của MASM Design System nằm ngoài thư mục app (../design-system)
   experimental: { externalDir: true },
   // Next 16 dùng Turbopack: gốc phải bao cả ../design-system và ../api-client thì alias @ds mới phân giải được.
-  turbopack: { root: path.join(here, '..') },
+  // api-client nằm ngoài thư mục app và không có node_modules khi build trên Vercel (chỉ cài phụ thuộc của app), nên chỉ đường cho openapi-fetch.
+  turbopack: { root: path.join(here, '..'), resolveAlias: { 'openapi-fetch': './node_modules/openapi-fetch' } },
   async headers() {
     return [
       {

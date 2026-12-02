@@ -32,6 +32,9 @@
       ],
       "@api/*": [
         "../api-client/src/*"
+      ],
+      "openapi-fetch": [
+        "./node_modules/openapi-fetch"
       ]
     }
   },
